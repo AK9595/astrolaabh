@@ -520,7 +520,7 @@ export default function App() {
       return;
     }
 
-    setUploadStatus(`Processing ${validFiles.length} file(s)...`);
+    setUploadStatus(`Analysing ${validFiles.length} file(s)...`);
 
     const previewLines = [];
     const detectedSpeakers = new Set();
@@ -528,7 +528,6 @@ export default function App() {
     let hasImage = false;
     let ocrUsedCount = 0;
 
-    // 1) Try configured backend OCR/vision API first if provided
     let backendMap = null;
     if (ocrEndpoint.trim()) {
       try {
@@ -541,7 +540,6 @@ export default function App() {
       }
     }
 
-    // 2) Process each file in batch order
     for (let i = 0; i < validFiles.length; i += 1) {
       const f = validFiles[i];
       if (f.name.toLowerCase().endsWith('.txt')) {
@@ -573,17 +571,17 @@ export default function App() {
           previewLines.push({
             id: f.name,
             speaker: 'OCR Staging (Review)',
-            text: `Screenshot ${f.name} (${(f.size / 1024).toFixed(1)} KB) staged. Configure a backend OCR endpoint or load Tesseract.js to auto-extract screenshot text.`
+            text: `Uploaded screenshot (${(f.size / 1024).toFixed(1)} KB). Local staging mode does not fabricate OCR text — verify message sequence and speaker attribution manually.`
           });
         }
       }
     }
 
     const joinedText = previewLines.map((l) => l.text).join(' ');
-    const hasGuarantee = /\b(guarantee|guarantees|100%|definitely|miracle|assured result|promotion within)\b/i.test(joinedText);
+    const hasGuarantee = /\b(guarantee|guarantees|100%|definitely|miracle|assured result)\b/i.test(joinedText);
     const mentionsCert = /\b(igi|gia|lab certificate|certified|unheated|natural)\b/i.test(joinedText);
     const asksQuestion = /\?/.test(joinedText);
-    const mentionsNextSteps = /\b(follow up|checklist|order|share|confirm|schedule|saturday|thursday|return policy)\b/i.test(joinedText);
+    const mentionsNextSteps = /\b(follow up|checklist|order|share|confirm|schedule|saturday|thursday)\b/i.test(joinedText);
     const hasChartContext = /\b(kundli|chart|birth|horoscope|consultation)\b/i.test(joinedText);
 
     const rubric = [
@@ -655,7 +653,7 @@ export default function App() {
 
     if (hasImage && ocrUsedCount === 0) {
       ambiguityFlags.push(
-        'Screenshot upload detected without OCR output: speaker identity, crop boundaries, and message ordering are flagged for manual verification.'
+        'Screenshot upload detected: speaker identity, crop boundaries, and message ordering are flagged for manual verification rather than assumed.'
       );
     }
     if (rejectedCount > 0) {
@@ -849,6 +847,7 @@ export default function App() {
 
   return (
     <div className={`min-h-screen ${t.bg} ${t.text} transition-colors duration-300 font-sans`}>
+      {/* Scroll progress bar */}
       <div className="fixed top-0 left-0 right-0 h-0.5 z-50 bg-transparent pointer-events-none">
         <div
           className="h-full bg-[#C5A259] transition-all duration-150"
@@ -856,6 +855,7 @@ export default function App() {
         />
       </div>
 
+      {/* Top Navigation */}
       <header className={`sticky top-0 z-40 ${t.surface}/95 backdrop-blur border-b ${t.border}`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <button onClick={() => navigate('/')} className="flex items-center gap-2.5 text-left">
@@ -901,6 +901,7 @@ export default function App() {
       </header>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 flex flex-col lg:flex-row gap-6">
+        {/* Persistent Sidebar inside workspaces & output pages */}
         {route !== '/' && route !== '/architecture' && (
           <aside
             className={`w-full lg:w-64 shrink-0 ${t.surface} border ${t.border} rounded-xl p-4 h-fit space-y-2`}
@@ -929,6 +930,7 @@ export default function App() {
           </aside>
         )}
 
+        {/* MAIN CONTENT */}
         <main className="flex-1 min-w-0 space-y-8">
           {/* 1. HOME / EXECUTIVE OVERVIEW */}
           {route === '/' && (
@@ -1023,7 +1025,7 @@ export default function App() {
                       <th className="py-2.5 pr-4">Team Member</th>
                       <th className="py-2.5 pr-4">Channel</th>
                       <th className="py-2.5 pr-4">Score</th>
-                      <th className="py-2.5 pr-4 min-w-[144px] whitespace-nowrap">Status</th>
+                      <th className="py-2.5 pr-4 w-[148px] whitespace-nowrap">Status</th>
                       <th className="py-2.5">Key Observation</th>
                     </tr>
                   </thead>
@@ -1042,7 +1044,7 @@ export default function App() {
                         <td className="py-3 pr-4">{c.overallScore}%</td>
                         <td className="py-3 pr-4 whitespace-nowrap">
                           <span
-                            className={`inline-flex items-center whitespace-nowrap shrink-0 px-2.5 py-0.5 rounded-full text-xs border ${
+                            className={`inline-flex items-center whitespace-nowrap shrink-0 px-2.5 py-0.5 rounded text-xs border ${
                               c.status === 'Requires Review' ? t.danger : t.success
                             }`}
                           >
@@ -1094,6 +1096,7 @@ export default function App() {
                 </div>
               </div>
 
+              {/* Drag-and-drop multi-file zone */}
               <div
                 onDragOver={(e) => {
                   e.preventDefault();
@@ -1134,6 +1137,7 @@ export default function App() {
                 <div className={`px-4 py-2 rounded-lg border text-sm ${t.success}`}>{uploadStatus}</div>
               )}
 
+              {/* Filters & Conversation Selector */}
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap gap-2">
                   {filteredChats.map((c) => (
@@ -1212,7 +1216,7 @@ export default function App() {
                       <div className="flex items-center justify-between gap-2">
                         <h2 className="font-serif text-xl">Coaching & Improvement Plan</h2>
                         <span
-                          className={`inline-flex items-center whitespace-nowrap shrink-0 px-2.5 py-1 rounded-full text-xs border ${
+                          className={`inline-flex items-center whitespace-nowrap shrink-0 px-2.5 py-1 rounded text-xs border ${
                             selectedWa.status === 'Requires Review' ? t.danger : t.success
                           }`}
                         >
@@ -1264,7 +1268,7 @@ export default function App() {
                           <th className="py-2 pr-3">Parameter</th>
                           <th className="py-2 pr-3">Weight</th>
                           <th className="py-2 pr-3">Score</th>
-                          <th className="py-2 pr-3 min-w-[156px] whitespace-nowrap">Status</th>
+                          <th className="py-2 pr-3 w-[160px] whitespace-nowrap">Status</th>
                           <th className="py-2">Supporting Evidence</th>
                         </tr>
                       </thead>
@@ -1276,7 +1280,7 @@ export default function App() {
                             <td className="py-2.5 pr-3">{r.score === null ? '—' : `${r.score}/${r.max}`}</td>
                             <td className="py-2.5 pr-3 whitespace-nowrap">
                               <span
-                                className={`inline-flex items-center whitespace-nowrap shrink-0 px-2.5 py-0.5 rounded-full text-xs border ${
+                                className={`inline-flex items-center whitespace-nowrap shrink-0 px-2.5 py-0.5 rounded text-xs border ${
                                   r.status === 'Flagged'
                                     ? t.danger
                                     : r.score === null
@@ -1296,6 +1300,7 @@ export default function App() {
                 </>
               )}
 
+              {/* Live WhatsApp Integration Roadmap */}
               <div className={`${t.surface} border ${t.border} rounded-xl p-5 space-y-2`}>
                 <div className="flex items-center gap-2 text-sm font-semibold">
                   <Radio className="w-4 h-4 text-[#C5A259]" /> Authorised Live WhatsApp Integration Roadmap
@@ -1626,6 +1631,7 @@ export default function App() {
         </main>
       </div>
 
+      {/* Quiet Footer with Architecture Link in Bottom Right */}
       <footer className={`border-t ${t.border} mt-12`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-wrap items-center justify-between gap-4 text-xs">
           <span className={t.muted}>© AstroLaabh Conversation Intelligence Platform</span>
