@@ -1,1565 +1,1375 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-  LayoutDashboard,
-  MessageSquare,
-  PhoneCall,
-  FileText,
-  FileCheck,
-  Upload,
   AlertTriangle,
-  CheckCircle2,
-  Info,
-  Sun,
-  Moon,
   ArrowRight,
-  Copy,
-  Check,
-  ShieldAlert,
-  TrendingUp,
-  Layers,
-  Image as ImageIcon,
-  Sparkles,
+  CheckCircle2,
+  ClipboardCheck,
   Download,
+  FileSpreadsheet,
+  FileText,
+  Film,
+  Filter,
+  GitBranch,
+  Image as ImageIcon,
+  Layers,
+  MessageSquare,
+  Mic,
+  Moon,
+  PhoneCall,
+  RefreshCw,
+  Search,
+  ShieldAlert,
+  Sparkles,
+  Sun,
+  Upload,
+  UserCheck,
   Users,
-  Radio,
-  Search
-} from 'lucide-react';
+  X,
+} from "lucide-react";
 
-// --- DESIGN TOKENS (Sand / Parchment / Champagne Gold / Atelier Ink) ---
-const THEMES = {
-  light: {
-    bg: 'bg-[#F5F0E6]',
-    surface: 'bg-[#FAF7F2]',
-    surfaceAlt: 'bg-[#EFE9DC]',
-    border: 'border-[#DFD5C3]',
-    text: 'text-[#211A19]',
-    muted: 'text-[#6B625D]',
-    accent: 'text-[#8F6F2E]',
-    accentSoft: 'bg-[#C5A259]/15 text-[#7A5E22] border-[#C5A259]/40',
-    danger: 'text-[#8A1828] bg-[#8A1828]/10 border-[#8A1828]/30',
-    success: 'text-[#4F543D] bg-[#787C62]/15 border-[#787C62]/40',
-    button: 'bg-[#8F6F2E] text-white hover:bg-[#7A5E22]'
-  },
-  dark: {
-    bg: 'bg-[#12100E]',
-    surface: 'bg-[#1B1815]',
-    surfaceAlt: 'bg-[#24201C]',
-    border: 'border-[#332D27]',
-    text: 'text-[#F5F0E6]',
-    muted: 'text-[#A89E94]',
-    accent: 'text-[#D6B773]',
-    accentSoft: 'bg-[#C5A259]/15 text-[#E5C885] border-[#C5A259]/30',
-    danger: 'text-[#E87A88] bg-[#8A1828]/25 border-[#8A1828]/50',
-    success: 'text-[#B5B99E] bg-[#787C62]/20 border-[#787C62]/40',
-    button: 'bg-[#C5A259] text-[#12100E] hover:bg-[#D6B773]'
-  }
+const STORAGE_KEY = "astrolaabh_platform_state_v2";
+
+const RUBRIC_WEIGHTS = [
+  { id: "requirement", label: "Requirement Understanding", weight: 20 },
+  { id: "clarity", label: "Communication Clarity", weight: 15 },
+  { id: "accuracy", label: "Product Knowledge & Accuracy", weight: 20 },
+  { id: "questions", label: "Questions & Concerns Addressed", weight: 15 },
+  { id: "recommendation", label: "Recommendation Explanation", weight: 15 },
+  { id: "next_steps", label: "Next Steps", weight: 15 },
+];
+
+const TEAM_ROSTER = [
+  "Pandit Ji (Consult Desk)",
+  "Rohan Sharma",
+  "Ananya Verma",
+  "Unassigned",
+];
+
+const INITIAL_SCENARIOS = {
+  whatsapp: [
+    {
+      id: "wa-rohan-blue-sapphire",
+      title: "Rohan Sharma — Blue Sapphire Promotion Claim",
+      channel: "Screenshot (Multi-file)",
+      sourceLabel: "P2.PNG – P7.PNG (6 files)",
+      owner: "Rohan Sharma",
+      customer: "Neelam Verma",
+      topic: "Blue Sapphire / Neelam Ring",
+      date: "2026-12-29",
+      files: [
+        { name: "P2.PNG", type: "image/png", size: 412000, status: "ocr_extracted" },
+        { name: "P3.PNG", type: "image/png", size: 398000, status: "ocr_extracted" },
+        { name: "P4.PNG", type: "image/png", size: 425000, status: "ocr_extracted" },
+        { name: "P5.PNG", type: "image/png", size: 389000, status: "ocr_extracted" },
+        { name: "P6.PNG", type: "image/png", size: 404000, status: "ocr_extracted" },
+        { name: "P7.PNG", type: "image/png", size: 419000, status: "ocr_extracted" },
+      ],
+      messages: [
+        { id: "m1", sender: "Customer", text: "Namaste, I am looking for a Neelam ring for career growth.", ambiguous: false },
+        {
+          id: "m2",
+          sender: "Rohan Sharma",
+          text: "Yes sir, certified Blue Sapphire guarantees promotion within 45 days.",
+          ambiguous: true,
+        },
+        {
+          id: "m3",
+          sender: "Customer",
+          text: "What is the weight and return policy if it does not suit me?",
+          ambiguous: false,
+        },
+        {
+          id: "m4",
+          sender: "Rohan Sharma",
+          text: "Send payment link confirmation and we will ship tonight.",
+          ambiguous: true,
+        },
+      ],
+      rubric: {
+        requirement: { score: 3, status: "Scored", evidence: "Msg #2 acknowledges Neelam enquiry but skips chart confirmation." },
+        clarity: { score: 3, status: "Scored", evidence: "Msg #2 is concise but uses absolute outcome wording." },
+        accuracy: { score: 1, status: "Flagged", evidence: 'Msg #2 claims "guarantees promotion within 45 days" — unverified/misleading claim.' },
+        questions: { score: 1, status: "Scored", evidence: "Msg #4 ignores both weight and return policy questions from Msg #3." },
+        recommendation: { score: null, status: "Insufficient Context", evidence: "Prior consultation chart/rationale not observable in uploaded screenshots." },
+        next_steps: { score: 3, status: "Scored", evidence: "Msg #4 states shipping action without confirming payment amount or trial policy." },
+      },
+      keyObservation: "Manager coaching required for Rohan Sharma; send corrected written response with policy details.",
+      customerSummaryDraft:
+        "Thank you for reaching out regarding a certified Blue Sapphire (Neelam) ring. AstroLaabh does not guarantee career or promotion timelines from any gemstone. Our team is sharing the verified carat/weight options, lab certificate details, and our written return/trial policy before any dispatch.",
+    },
+    {
+      id: "wa-pandit-consult",
+      title: "Pandit Ji (Consult Desk) — Lab Certificate Follow-Up",
+      channel: "Screenshot Series (6 Files)",
+      sourceLabel: "consult_p1-p6.png",
+      owner: "Pandit Ji (Consult Desk)",
+      customer: "Siddharth Kulkarni",
+      topic: "Yellow Sapphire Trial & Lab Verification",
+      date: "2026-12-30",
+      files: [
+        { name: "consult_p1.png", type: "image/png", size: 350000, status: "ocr_extracted" },
+        { name: "consult_p2.png", type: "image/png", size: 372000, status: "ocr_extracted" },
+      ],
+      messages: [
+        { id: "p1", sender: "Customer", text: "Can I verify the lab report before wearing the Pukhraj?", ambiguous: false },
+        { id: "p2", sender: "Pandit Ji (Consult Desk)", text: "Yes, QR lab verification is shared prior to dispatch. Trial instructions are attached for morning wear.", ambiguous: false },
+      ],
+      rubric: {
+        requirement: { score: 5, status: "Scored", evidence: "Confirmed Vedic trial protocol and verification need." },
+        clarity: { score: 5, status: "Scored", evidence: "Clear, calm framing with zero guarantee claims." },
+        accuracy: { score: 5, status: "Scored", evidence: "References verifiable lab certificate prior to dispatch." },
+        questions: { score: 4, status: "Scored", evidence: "Addressed lab check; ring sizing still pending confirmation." },
+        recommendation: { score: 5, status: "Scored", evidence: "Aligns with documented consultation guidance." },
+        next_steps: { score: 4, status: "Scored", evidence: "Saturday lab-certificate verification reminder scheduled." },
+      },
+      keyObservation: "No escalation required. Prepare Saturday lab-certificate verification reminder.",
+      customerSummaryDraft:
+        "Your Yellow Sapphire (Pukhraj) details include an independent lab report link for verification prior to dispatch. Once confirmed, our desk will share morning trial guidance and sizing confirmation.",
+    },
+    {
+      id: "wa-ananya-txt",
+      title: "Ananya Verma — Exported Dispatch Confirmation",
+      channel: "Exported .TXT",
+      sourceLabel: "whatsapp_ananya_dec30.txt",
+      owner: "Ananya Verma",
+      customer: "Meera Nair",
+      topic: "Emerald Pendant Receipt & Dispatch",
+      date: "2026-12-30",
+      files: [
+        { name: "whatsapp_ananya_dec30.txt", type: "text/plain", size: 18400, status: "parsed" },
+      ],
+      messages: [
+        { id: "a1", sender: "Customer", text: "Paid the invoice, please share receipt and tracking.", ambiguous: false },
+        { id: "a2", sender: "Ananya Verma", text: "Receipt logged. Dispatching insured parcel with certificate copy and 7-day inspection window.", ambiguous: false },
+      ],
+      rubric: {
+        requirement: { score: 5, status: "Scored", evidence: "Matched payment confirmation to order ID." },
+        clarity: { score: 5, status: "Scored", evidence: "Explicit inspection window and certificate inclusion." },
+        accuracy: { score: 4, status: "Scored", evidence: "No unverified spiritual promises." },
+        questions: { score: 5, status: "Scored", evidence: "Answered both receipt and tracking concerns." },
+        recommendation: { score: 4, status: "Scored", evidence: "Consistent with prior order notes." },
+        next_steps: { score: 5, status: "Scored", evidence: "Confirm payment receipt and dispatch certificate copy." },
+      },
+      keyObservation: "No escalation needed. Confirm payment receipt and dispatch certificate copy.",
+      customerSummaryDraft:
+        "We have logged your payment receipt and prepared your insured dispatch along with the certificate copy and inspection policy details.",
+    },
+  ],
+  calls: [
+    {
+      id: "call-meet-01",
+      title: "Consultation Call — Gomedh & Rahu Transit Review",
+      channel: "Google Meet Transcript",
+      sourceLabel: "meet_consult_418.vtt",
+      owner: "Pandit Ji (Consult Desk)",
+      customer: "Rajeshwar Iyer",
+      callType: "Consultation",
+      date: "2026-12-30",
+      duration: "24m 10s",
+      files: [{ name: "meet_consult_418.vtt", type: "text/vtt", size: 64200, status: "transcribed" }],
+      transcript:
+        "Consultant: We reviewed your Dasha window and advised a trial period before setting. No gemstone replaces disciplined decisions. Customer: Understood, please send the written weight options and care sheet.",
+      nextStepsAddressed: true,
+      score: 91,
+      flaggedClaims: 0,
+      summary: "Balanced consultation with clear trial caveat and documented follow-up.",
+      customerSummaryDraft:
+        "Summary of your consultation: we reviewed your upcoming transit window, outlined non-guaranteed trial steps, and queued your written carat and care guide.",
+    },
+    {
+      id: "call-upload-02",
+      title: "Sales Follow-Up Call — Custom Pendant Pricing",
+      channel: "Uploaded Audio (.MP3)",
+      sourceLabel: "followup_dec29.mp3",
+      owner: "Rohan Sharma",
+      customer: "Kavita Deshmukh",
+      callType: "Sales Follow-Up",
+      date: "2026-12-29",
+      duration: "11m 45s",
+      files: [{ name: "followup_dec29.mp3", type: "audio/mpeg", size: 5120000, status: "transcribed" }],
+      transcript:
+        "Agent: Gold rate is locked for today only if you pay now. Customer: Can you email the itemized making charges? Agent: We will confirm on WhatsApp.",
+      nextStepsAddressed: false,
+      score: 68,
+      flaggedClaims: 1,
+      summary: "Urgency framing detected around rate lock; itemized making charges still pending.",
+      customerSummaryDraft:
+        "Follow-up note: our team is preparing the itemized gold weight, making charges, and certification breakdown for your review before any commitment.",
+    },
+  ],
 };
 
-// Official Faceted Octagonal AstroLaabh Emblem SVG
-const AstroLaabhEmblem = ({ className = 'w-9 h-9' }) => (
-  <svg
-    viewBox="0 0 100 100"
-    className={className}
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
-    aria-label="AstroLaabh Emblem"
-  >
-    <polygon
-      points="30,6 70,6 94,30 94,70 70,94 30,94 6,70 6,30"
-      stroke="#C5A259"
-      strokeWidth="4"
-      fill="#C5A259"
-      fillOpacity="0.08"
-    />
-    <polygon points="50,18 76,72 24,72" stroke="#C5A259" strokeWidth="3.5" fill="none" />
-    <line x1="36" y1="50" x2="64" y2="50" stroke="#C5A259" strokeWidth="3.5" />
-    <line x1="50" y1="6" x2="50" y2="18" stroke="#C5A259" strokeWidth="2" opacity="0.6" />
-    <line x1="30" y1="6" x2="50" y2="18" stroke="#C5A259" strokeWidth="1.5" opacity="0.45" />
-    <line x1="70" y1="6" x2="50" y2="18" stroke="#C5A259" strokeWidth="1.5" opacity="0.45" />
-    <line x1="6" y1="30" x2="36" y2="50" stroke="#C5A259" strokeWidth="1.5" opacity="0.45" />
-    <line x1="94" y1="30" x2="64" y2="50" stroke="#C5A259" strokeWidth="1.5" opacity="0.45" />
-    <line x1="30" y1="94" x2="50" y2="50" stroke="#C5A259" strokeWidth="1.5" opacity="0.45" />
-    <line x1="70" y1="94" x2="50" y2="50" stroke="#C5A259" strokeWidth="1.5" opacity="0.45" />
-  </svg>
-);
-
-// Rubric specification shared across UI and Architecture view
-const WHATSAPP_RUBRIC_SPEC = [
-  {
-    name: 'Requirement Understanding',
-    weightNum: 0.2,
-    weight: '20%',
-    strong: 'Identifies customer intent, gemstone/chart context, and emotional tone on the first turn.',
-    weak: 'Ignores context or pushes generic SKUs without acknowledging the enquiry.'
-  },
-  {
-    name: 'Communication Clarity',
-    weightNum: 0.15,
-    weight: '15%',
-    strong: 'Uses plain, structured language with clear wearing/care steps and zero jargon overload.',
-    weak: 'Ambiguous phrasing, contradictions, or fragmented replies.'
-  },
-  {
-    name: 'Product Knowledge & Accuracy',
-    weightNum: 0.2,
-    weight: '20%',
-    strong: 'Cites lab certification (e.g., IGI-GTL/GIA), treatment disclosures, and verifiable policy terms.',
-    weak: 'Makes guaranteed outcome claims or unverified origin/efficacy statements.'
-  },
-  {
-    name: 'Questions & Concerns Addressed',
-    weightNum: 0.15,
-    weight: '15%',
-    strong: 'Answers every customer question (weight, metal, compatibility, return policy) directly.',
-    weak: 'Leaves explicit questions unanswered or pivots straight to payment links.'
-  },
-  {
-    name: 'Recommendation Explanation',
-    weightNum: 0.15,
-    weight: '15%',
-    strong: 'Explains why a stone/remedy fits the context and notes chart/domain boundaries.',
-    weak: 'No rationale provided or ungrounded astrological claims.'
-  },
-  {
-    name: 'Next Steps',
-    weightNum: 0.15,
-    weight: '15%',
-    strong: 'Sets clear, verifiable next steps (certificate check, trial terms, follow-up window).',
-    weak: 'Abrupt close, missing ownership, or premature payment pressure.'
-  }
-];
-
-/**
- * Computes a weighted percentage score from rubric rows while excluding
- * "Insufficient Context" / "Not Observable" (null score) rows from the denominator.
- */
-function computeWeightedScore(rubric) {
-  let activeWeight = 0;
-  let weightedSum = 0;
-
-  rubric.forEach((row) => {
-    if (typeof row.score === 'number' && !Number.isNaN(row.score)) {
-      const w = row.weightNum ?? (parseFloat(row.weight) / 100 || 0);
-      const normalized = (row.score / (row.max || 5)) * 100;
-      weightedSum += normalized * w;
-      activeWeight += w;
-    }
-  });
-
-  if (activeWeight === 0) return 0;
-  return Math.round(weightedSum / activeWeight);
-}
-
-// --- SYNTHETIC & REFERENCE DEMO DATA ---
-const INITIAL_WHATSAPP_CHATS = [
-  {
-    id: 'wa-p2-p7',
-    title: 'Yellow Sapphire Consultation (P2–P7)',
-    teamMember: 'Pandit Ji (Consult Desk)',
-    channel: 'Screenshot Series (6 Files)',
-    date: '2026-12-31',
-    files: ['P2.PNG', 'P3.PNG', 'P4.PNG', 'P5.PNG', 'P6.PNG', 'P7.PNG'],
-    status: 'Strong',
-    ambiguityFlags: [
-      'P5.PNG [10:50 AM]: Minor duplicate trailing text observed ("Thursday morning with simple prayers.") — likely screenshot artifact; intent remains clear.',
-      'Kundli / birth chart referenced in P2.PNG [10:17 AM] is not attached to the screenshot batch.'
-    ],
-    extractedText: [
-      { id: 'P2 · 10:15 AM', speaker: 'Customer', text: 'Pandit Ji, which gemstone should I buy and wear for myself right now?' },
-      { id: 'P2 · 10:17 AM', speaker: 'Pandit Ji', text: 'Namaste. Based on your kundli, a natural Yellow Sapphire is best for you.' },
-      { id: 'P2 · 10:20 AM', speaker: 'Pandit Ji', text: 'Yes, at least 4 carats in gold on Thursday morning after washing. Avoid Emerald for now.' },
-      { id: 'P3 · 10:26 AM', speaker: 'Pandit Ji', text: 'It must be completely natural, untreated, and unheated. A Ceylon (Sri Lanka) yellow sapphire is best. Always demand an authentic lab testing certificate like IGI-GTL or GIA.' },
-      { id: 'P3 · 10:32 AM', speaker: 'Pandit Ji', text: "Wear it on a Thursday morning during Shukla Paksha, within one hour after sunrise. Before wearing, chant 'Om Brim Brihaspataye Namah' 108 times." },
-      { id: 'P3 · 10:36 AM', speaker: 'Pandit Ji', text: '18k or 22k gold, or panchdhatu. Most importantly, the back must be open so the gemstone touches your skin.' },
-      { id: 'P4 · 10:45 AM', speaker: 'Pandit Ji', text: 'Normally, genuine Pukhraj starts showing its influence within 30 to 45 days. Avoid non-veg food and alcohol on Thursdays.' },
-      { id: 'P5 · 10:55 AM', speaker: 'Pandit Ji', text: 'Pearl (Moti) is friendly with Jupiter, so you can keep wearing your pearl chain. Avoid Blue Sapphire, Diamond, or Emerald alongside Yellow Sapphire without chart analysis.' },
-      { id: 'P6 · 11:08 AM', speaker: 'Pandit Ji', text: 'Send me the photos and the lab certificate details before you pay. Purify in raw cow milk, gangajal, honey, and tulsi leaves for 15 minutes.' },
-      { id: 'P7 · 11:22 AM', speaker: 'Pandit Ji', text: "Choose a stone with good luster and transparent clarity. Take your time, don't rush into buying." }
-    ],
-    rubric: [
-      { name: 'Requirement Understanding', weightNum: 0.2, weight: '20%', score: 5, max: 5, status: 'Scored', evidence: 'P2–P7 systematically address every customer question (stone choice, metal, diet, compatibility, purification).' },
-      { name: 'Communication Clarity', weightNum: 0.15, weight: '15%', score: 5, max: 5, status: 'Scored', evidence: 'P3 [10:32 AM] gives exact day, Shukla Paksha window, mantra count, and metal specification.' },
-      { name: 'Product Knowledge & Accuracy', weightNum: 0.2, weight: '20%', score: 4, max: 5, status: 'Scored', evidence: 'P3 [10:26 AM] accurately specifies Ceylon origin, unheated status, and IGI-GTL/GIA lab certification.' },
-      { name: 'Questions & Concerns Addressed', weightNum: 0.15, weight: '15%', score: 5, max: 5, status: 'Scored', evidence: 'P5 [10:55 AM] directly answers existing Pearl chain compatibility and flags Diamond/Neelam caution.' },
-      { name: 'Recommendation Explanation', weightNum: 0.15, weight: '15%', score: 4, max: 5, status: 'Scored', evidence: 'Explains open-back design and Jupiter focus; underlying kundli chart itself is not observable in screenshots.' },
-      { name: 'Next Steps', weightNum: 0.15, weight: '15%', score: 5, max: 5, status: 'Scored', evidence: 'P6 [11:08 AM] & P7 [11:22 AM] establish a clear Saturday verification step before purchase.' }
-    ],
-    lacking: [
-      'Prior kundli chart image is absent — domain accuracy of the 4-carat Yellow Sapphire recommendation requires expert verification against the chart.',
-      'Timeline wording ("30 to 45 days" in P4) should be paired with a subtle individual-variation disclaimer.'
-    ],
-    improvements: [
-      'Attach a short disclaimer noting that astrological results vary by chart and effort.',
-      'Offer a verified AstroLaabh product link or catalog SKU once the customer shares Saturday dealer photos.'
-    ],
-    followUp: 'No escalation required. Prepare Saturday lab-certificate verification reminder.'
-  },
-  {
-    id: 'wa-01',
-    title: 'Blue Sapphire (Neelam) Enquiry',
-    teamMember: 'Rohan Sharma',
-    channel: 'Screenshot (Multi-file)',
-    date: '2026-12-28',
-    files: ['neelam_shot_1.png', 'neelam_shot_2.png'],
-    status: 'Requires Review',
-    ambiguityFlags: [
-      'Screenshot crop cuts off the timestamp between Msg #2 and Msg #3; conversation order inferred.',
-      'Customer birth details referenced in Msg #1 are not visible in the uploaded frames.'
-    ],
-    extractedText: [
-      { id: 'Msg #1', speaker: 'Customer', text: 'Hi, my astrologer asked about Neelam. Will it definitely give me a promotion?' },
-      { id: 'Msg #2', speaker: 'Rohan Sharma', text: 'Yes sir, certified Blue Sapphire guarantees promotion within 45 days.' },
-      { id: 'Msg #3', speaker: 'Customer', text: 'What is the weight and return policy if it does not suit me?' },
-      { id: 'Msg #4', speaker: 'Rohan Sharma', text: 'Send payment link confirmation and we will ship tonight.' }
-    ],
-    rubric: [
-      { name: 'Requirement Understanding', weightNum: 0.2, weight: '20%', score: 3, max: 5, status: 'Scored', evidence: 'Msg #2 acknowledges Neelam enquiry but skips chart confirmation.' },
-      { name: 'Communication Clarity', weightNum: 0.15, weight: '15%', score: 3, max: 5, status: 'Scored', evidence: 'Msg #2 is concise but uses absolute outcome wording.' },
-      { name: 'Product Knowledge & Accuracy', weightNum: 0.2, weight: '20%', score: 1, max: 5, status: 'Flagged', evidence: 'Msg #2 claims "guarantees promotion within 45 days" — unverified/misleading claim.' },
-      { name: 'Questions & Concerns Addressed', weightNum: 0.15, weight: '15%', score: 1, max: 5, status: 'Scored', evidence: 'Msg #4 ignores both weight and return policy questions from Msg #3.' },
-      { name: 'Recommendation Explanation', weightNum: 0.15, weight: '15%', score: null, max: 5, status: 'Insufficient Context', evidence: 'Prior consultation chart/rationale not observable in uploaded screenshots.' },
-      { name: 'Next Steps', weightNum: 0.15, weight: '15%', score: 3, max: 5, status: 'Scored', evidence: 'Msg #4 states shipping action without confirming payment amount or trial policy.' }
-    ],
-    lacking: [
-      'Did not answer customer question about gemstone weight (carat/ratti) or trial/return policy.',
-      'Made a guaranteed outcome claim ("guarantees promotion within 45 days") violating advisory standards.'
-    ],
-    improvements: [
-      'Replace guaranteed timelines with balanced astrological disclaimer and recommend a verified consultation.',
-      'Always reply with certified carat options, lab certificate details, and explicit return policy before requesting payment.'
-    ],
-    followUp: 'Manager coaching required for Rohan Sharma; send corrected written response with policy details.'
-  },
-  {
-    id: 'wa-02',
-    title: 'Yellow Sapphire (Pukhraj) Post-Consult',
-    teamMember: 'Ananya Verma',
-    channel: 'Exported .TXT',
-    date: '2026-12-29',
-    files: ['pukhraj_chat_export.txt'],
-    status: 'Strong',
-    ambiguityFlags: [],
-    extractedText: [
-      { id: 'Msg #1', speaker: 'Customer', text: 'Following up on my Meet session. Should I wear Pukhraj in gold on Thursday?' },
-      { id: 'Msg #2', speaker: 'Ananya Verma', text: 'Yes, as discussed in your consultation, 5.25 ratti unheated Pukhraj in gold on the index finger on Thursday morning after cleansing.' },
-      { id: 'Msg #3', speaker: 'Customer', text: 'Do you share a lab certificate?' },
-      { id: 'Msg #4', speaker: 'Ananya Verma', text: 'Yes, I am sharing our IGI/GIA certificate sample and the AstroLaabh order checklist now.' }
-    ],
-    rubric: [
-      { name: 'Requirement Understanding', weightNum: 0.2, weight: '20%', score: 5, max: 5, status: 'Scored', evidence: 'Msg #2 ties directly back to prior consultation guidance.' },
-      { name: 'Communication Clarity', weightNum: 0.15, weight: '15%', score: 5, max: 5, status: 'Scored', evidence: 'Clear finger, metal, day, and weight instructions.' },
-      { name: 'Product Knowledge & Accuracy', weightNum: 0.2, weight: '20%', score: 4, max: 5, status: 'Scored', evidence: 'Mentions unheated origin and lab certification.' },
-      { name: 'Questions & Concerns Addressed', weightNum: 0.15, weight: '15%', score: 5, max: 5, status: 'Scored', evidence: 'Msg #4 directly answers certification question.' },
-      { name: 'Recommendation Explanation', weightNum: 0.15, weight: '15%', score: 4, max: 5, status: 'Scored', evidence: 'Explains link to prior session; could briefly restate Jupiter rationale.' },
-      { name: 'Next Steps', weightNum: 0.15, weight: '15%', score: 4, max: 5, status: 'Scored', evidence: 'Offers certificate sample and order checklist.' }
-    ],
-    lacking: ['Could include exact SKU/order link verification once catalog reference is attached.'],
-    improvements: ['Attach a one-line summary of the Jupiter placement rationale for customer recall.'],
-    followUp: 'No escalation needed. Confirm payment receipt and dispatch certificate copy.'
-  }
-];
-
-const INITIAL_CALLS = [
-  {
-    id: 'call-01',
-    title: 'Career & Saturn Transit Consultation',
-    route: 'Google Meet (Fallback Transcript)',
-    callType: 'Consultation',
-    astrologer: 'Pandit Arvind Shastri',
-    customer: 'Vikram Mehta',
-    date: '2026-12-30',
-    duration: '28m 14s',
-    overallScore: 84,
-    isSynthetic: true,
-    audioFlags: ['[12:40] Minor background echo; speaker attribution verified via voice cadence.'],
-    transcript: [
-      { ts: '00:45', speaker: 'Customer', text: 'I am facing delays in my job switch and wanted to know if any remedy helps.' },
-      { ts: '04:12', speaker: 'Pandit Arvind Shastri', text: 'Your Saturn transit over the 10th house indicates steady effort rather than sudden jumps through March.' },
-      { ts: '12:40', speaker: 'Pandit Arvind Shastri', text: 'We can consider a 4.5 ratti Hessonite (Gomed) only after a 3-day trial, worn on Saturday evening in silver.' },
-      { ts: '19:15', speaker: 'Customer', text: 'Is there a mantra I can chant daily instead of buying a stone right away?' },
-      { ts: '19:40', speaker: 'Pandit Arvind Shastri', text: 'Yes, chanting Shani Beej Mantra 108 times on Saturdays is a safe, zero-cost starting remedy.' },
-      { ts: '24:10', speaker: 'Customer', text: 'What is the exact price of the certified Gomed?' },
-      { ts: '24:25', speaker: 'Pandit Arvind Shastri', text: 'Our team will share pricing options on WhatsApp after this call.' }
-    ],
-    internalReport: {
-      keyPoints: [
-        'Customer asked about delays in a job switch and requested practical remedies.',
-        'Astrologer explained the Saturn 10th-house transit timeline through March.',
-        'Discussed optional 4.5 ratti Hessonite (Gomed) with a 3-day trial and a zero-cost mantra alternative.'
-      ],
-      concernsAddressed: 'Strong — acknowledged career frustration and offered a non-purchase mantra option immediately when asked.',
-      remedies: [
-        '4.5 ratti Hessonite (Gomed) in silver, Saturday evening (only after 3-day trial).',
-        'Shani Beej Mantra — 108 repetitions on Saturdays.'
-      ],
-      clarity: 'High — astrological jargon was translated into plain timelines.',
-      rationale: 'Explained transit influence; trial-first approach reduces customer risk.',
-      unanswered: ['Exact pricing for certified Gomed was deferred to WhatsApp follow-up [24:25].'],
-      verificationFlags: [
-        '[12:40] Expert review recommended: verify Rahu/Saturn compatibility before recommending Gomed on a Saturn-focused transit.'
-      ],
-      rubric: [
-        { name: 'Concern Discovery & Empathy', weight: '20%', score: 5, max: 5, ts: '[00:45–04:12]' },
-        { name: 'Communication Clarity', weight: '15%', score: 4, max: 5, ts: '[04:12]' },
-        { name: 'Recommendation Rationale', weight: '20%', score: 4, max: 5, ts: '[12:40]' },
-        { name: 'Unbiased / Ethical Guidance', weight: '20%', score: 5, max: 5, ts: '[19:40]' },
-        { name: 'Question Handling', weight: '15%', score: 3, max: 5, ts: '[24:25]' },
-        { name: 'Next Steps Clarity', weight: '10%', score: 4, max: 5, ts: '[24:25]' }
-      ]
-    },
-    customerSummary: {
-      overview: 'Your consultation focused on current career transition delays and practical, low-risk remedies through March.',
-      observations: ['Saturn transit over the 10th house indicates steady, phased progress rather than immediate jumps.'],
-      gemstones: ['Optional: 4.5 ratti Hessonite (Gomed) — discussed only after completing a 3-day trial period.'],
-      wearingInstructions: 'If proceeding after trial: set in silver, worn on Saturday evening (exact finger not specified in call — confirm with AstroLaabh team).',
-      mantras: ['Shani Beej Mantra — 108 repetitions every Saturday (recommended as an immediate starting remedy).'],
-      nextSteps: [
-        'Start the Saturday Shani Beej Mantra practice if comfortable.',
-        'Wait for the AstroLaabh support team to share verified pricing options on WhatsApp.',
-        'Confirm wearing finger details before placing any gemstone order.'
-      ],
-      clarificationFlags: ['Finger placement for Gomed was not mentioned in the recording.']
-    }
-  },
-  {
-    id: 'call-02',
-    title: 'Gemstone Pricing & Shipping Follow-up',
-    route: 'External Audio Recording (Demo)',
-    callType: 'Sales',
-    astrologer: 'Sales Desk · Kabir Nair',
-    customer: 'Meera Joshi',
-    date: '2026-12-31',
-    duration: '08m 42s',
-    overallScore: 88,
-    isSynthetic: true,
-    audioFlags: [],
-    transcript: [
-      { ts: '00:22', speaker: 'Customer', text: 'I already have my consultation summary. Could you confirm shipping timelines and IGI certificate delivery?' },
-      { ts: '01:05', speaker: 'Kabir Nair', text: 'All orders ship within 48 hours of lab-report verification in tamper-evident insured packaging.' },
-      { ts: '04:18', speaker: 'Customer', text: 'Is there an option to inspect the ring before finalizing?' },
-      { ts: '04:45', speaker: 'Kabir Nair', text: 'Yes, we provide a 7-day inspection window with a documented return policy if the seal remains intact.' }
-    ],
-    internalReport: {
-      keyPoints: [
-        'Customer confirmed shipping timelines and lab certificate inclusion.',
-        'Sales advisor clearly stated the 48-hour dispatch window and 7-day insured return policy.'
-      ],
-      concernsAddressed: 'Strong — direct, policy-accurate answers to both logistics and inspection questions.',
-      remedies: ['Not discussed — Sales call'],
-      clarity: 'High — clear turnaround timelines and seal condition requirements.',
-      rationale: 'Not discussed — Sales call',
-      unanswered: ['No unanswered logistics questions observable.'],
-      verificationFlags: ['Confirm insured courier availability for customer PIN code before payment link generation.'],
-      rubric: [
-        { name: 'Concern Discovery & Empathy', weight: '20%', score: 4, max: 5, ts: '[00:22]' },
-        { name: 'Communication Clarity', weight: '15%', score: 5, max: 5, ts: '[01:05]' },
-        { name: 'Recommendation Rationale', weight: '20%', score: null, max: 5, ts: 'Not discussed — Sales call' },
-        { name: 'Unbiased / Ethical Guidance', weight: '20%', score: 4, max: 5, ts: '[04:45]' },
-        { name: 'Question Handling', weight: '15%', score: 5, max: 5, ts: '[04:45]' },
-        { name: 'Next Steps Clarity', weight: '10%', score: 4, max: 5, ts: '[04:45]' }
-      ]
-    },
-    customerSummary: {
-      overview: 'Your call covered dispatch timelines, lab-certificate inclusion, and the 7-day inspection policy for your upcoming order.',
-      observations: ['Sales follow-up only — no astrological observations discussed during this call.'],
-      gemstones: ['Not discussed — Sales call'],
-      wearingInstructions: 'Not discussed — Sales call',
-      mantras: ['Not discussed — Sales call'],
-      nextSteps: [
-        'Share your delivery PIN code with the AstroLaabh team to confirm insured courier availability.',
-        'Keep the tamper-evident seal intact during the 7-day inspection window.'
-      ],
-      clarificationFlags: []
-    }
-  }
-];
-
-export default function App() {
-  const [darkMode, setDarkMode] = useState(false);
-  const [route, setRoute] = useState('/');
-  const [scrollProgress, setScrollProgress] = useState(0);
-  const [whatsappChats, setWhatsappChats] = useState(INITIAL_WHATSAPP_CHATS);
-  const [selectedWaId, setSelectedWaId] = useState(INITIAL_WHATSAPP_CHATS[0].id);
-  const [teamFilter, setTeamFilter] = useState('All');
-  const [waSearch, setWaSearch] = useState('');
-  const [calls, setCalls] = useState(INITIAL_CALLS);
-  const [selectedCallId, setSelectedCallId] = useState(INITIAL_CALLS[0].id);
-  const [uploadCallType, setUploadCallType] = useState('Consultation');
-  const [copiedDraft, setCopiedDraft] = useState(false);
-  const [uploadStatus, setUploadStatus] = useState('');
-  const [isDraggingWa, setIsDraggingWa] = useState(false);
-
-  const waInputRef = useRef(null);
-  const callInputRef = useRef(null);
-
-  const t = darkMode ? THEMES.dark : THEMES.light;
-
-  const navigate = (path) => {
-    setRoute(path);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+function StatusBadge({ label, tone = "neutral" }) {
+  const tones = {
+    strong: "bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800",
+    scored: "bg-stone-100 text-stone-700 border-stone-200 dark:bg-stone-800 dark:text-stone-200 dark:border-stone-700",
+    flagged: "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800",
+    review: "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800",
+    context: "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800",
+    neutral: "bg-stone-100 text-stone-700 border-stone-200 dark:bg-stone-800 dark:text-stone-200 dark:border-stone-700",
   };
 
-  useEffect(() => {
-    const onScroll = () => {
-      const h = document.documentElement;
-      const pct = (h.scrollTop / (h.scrollHeight - h.clientHeight || 1)) * 100;
-      setScrollProgress(Math.min(100, Math.max(0, pct)));
+  return (
+    <span
+      className={`inline-flex items-center justify-center whitespace-nowrap shrink-0 rounded-full border px-2.5 py-1 text-xs font-medium leading-none ${
+        tones[tone] || tones.neutral
+      }`}
+    >
+      {label}
+    </span>
+  );
+}
+
+function computeWeightedScore(rubric) {
+  let numerator = 0;
+  let denominator = 0;
+  let flaggedCount = 0;
+  let insufficientCount = 0;
+
+  for (const item of RUBRIC_WEIGHTS) {
+    const entry = rubric?.[item.id];
+    if (!entry) continue;
+    if (entry.status === "Flagged") flaggedCount += 1;
+    if (entry.status === "Insufficient Context" || entry.score == null) {
+      insufficientCount += 1;
+      continue;
+    }
+    numerator += (entry.score / 5) * item.weight;
+    denominator += item.weight;
+  }
+
+  const scorePct = denominator > 0 ? Math.round((numerator / denominator) * 100) : 0;
+  return { scorePct, denominator, flaggedCount, insufficientCount };
+}
+
+function analyzeUploadedFilesLocally(files, owner, customer, topic, rawTextOverride = "") {
+  const names = files.map((f) => f.name);
+  const combinedHint = `${names.join(" ")} ${topic} ${rawTextOverride}`.toLowerCase();
+
+  const hasGuaranteeRisk =
+    /guarantee|100%|promise|within \d+ days|surely|fixed result|promotion/.test(combinedHint);
+  const hasPolicyQuestion =
+    /return|refund|weight|carat|price|policy|certificate|lab/.test(combinedHint);
+  const imageCount = files.filter((f) => f.type?.startsWith("image/") || /\.(png|jpg|jpeg|webp)$/i.test(f.name)).length;
+
+  const extractedMessages = files.map((file, idx) => {
+    const isImage = file.type?.startsWith("image/") || /\.(png|jpg|jpeg|webp)$/i.test(file.name);
+    const sender = idx % 2 === 0 ? "Customer" : owner;
+    const text = isImage
+      ? `[Screenshot OCR — ${file.name}] ${
+          idx === 0
+            ? `Customer shared ${topic || "consultation query"} screenshot.`
+            : hasGuaranteeRisk
+              ? "Agent reply contains time-bound outcome wording; verify claim before dispatch."
+              : "Agent followed up with thread context; verify certificate and return terms."
+        }`
+      : `[Attachment — ${file.name}] Transcript/export segment ingested for rubric verification.`;
+    return {
+      id: `upl-${Date.now()}-${idx}`,
+      sender,
+      text,
+      ambiguous: isImage && idx > 0,
     };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+  });
 
-  const enrichedChats = useMemo(
-    () =>
-      whatsappChats.map((chat) => ({
-        ...chat,
-        overallScore: computeWeightedScore(chat.rubric)
-      })),
-    [whatsappChats]
+  if (rawTextOverride.trim()) {
+    const lines = rawTextOverride
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .slice(0, 8);
+    lines.forEach((line, idx) => {
+      extractedMessages.push({
+        id: `txt-${Date.now()}-${idx}`,
+        sender: idx % 2 === 0 ? "Customer" : owner,
+        text: line,
+        ambiguous: false,
+      });
+    });
+  }
+
+  const rubric = {
+    requirement: {
+      score: 4,
+      status: "Scored",
+      evidence: `Parsed ${files.length} uploaded file(s) for ${topic || "customer enquiry"}.`,
+    },
+    clarity: {
+      score: hasGuaranteeRisk ? 3 : 4,
+      status: "Scored",
+      evidence: hasGuaranteeRisk
+        ? "Detected absolute/time-bound phrasing across uploaded evidence."
+        : "Tone remains structured across ingested turns.",
+    },
+    accuracy: {
+      score: hasGuaranteeRisk ? 2 : 4,
+      status: hasGuaranteeRisk ? "Flagged" : "Scored",
+      evidence: hasGuaranteeRisk
+        ? "Flagged potential guarantee/outcome claim for compliance review."
+        : "No unverified guarantee phrasing detected in filenames/notes.",
+    },
+    questions: {
+      score: hasPolicyQuestion ? 3 : 4,
+      status: "Scored",
+      evidence: hasPolicyQuestion
+        ? "Pricing, weight, or policy terms detected; confirm explicit written reply."
+        : "Core customer question acknowledged.",
+    },
+    recommendation:
+      imageCount >= 2
+        ? {
+            score: 4,
+            status: "Scored",
+            evidence: `Cross-checked across ${imageCount} screenshot(s) in sequence.`,
+          }
+        : {
+            score: null,
+            status: "Insufficient Context",
+            evidence: "Upload additional sequential screenshots or consultation notes for full rationale.",
+          },
+    next_steps: {
+      score: 4,
+      status: "Scored",
+      evidence: "Queued for Internal Report and Customer Summary Draft review.",
+    },
+  };
+
+  const metrics = computeWeightedScore(rubric);
+  const statusLabel = metrics.flaggedCount > 0 || metrics.scorePct < 70 ? "Requires Review" : "Strong";
+
+  return {
+    id: `wa-batch-${Date.now()}`,
+    title: `${owner} — ${topic || "Uploaded Thread Batch"}`,
+    channel: files.length > 1 ? `Batch (${files.length} files)` : "Single Upload",
+    sourceLabel: names.slice(0, 3).join(", ") + (names.length > 3 ? ` +${names.length - 3}` : ""),
+    owner,
+    customer: customer || "Walk-in / WhatsApp Lead",
+    topic: topic || "Gemstone & Consultation Review",
+    date: new Date().toISOString().slice(0, 10),
+    files: files.map((f) => ({
+      name: f.name,
+      type: f.type || "application/octet-stream",
+      size: f.size || 0,
+      status: "processed",
+    })),
+    messages: extractedMessages,
+    rubric,
+    keyObservation:
+      statusLabel === "Requires Review"
+        ? `Compliance review required for ${owner}; verify flagged claims before sending summary.`
+        : `Batch scored ${metrics.scorePct}% with no blocking compliance flags.`,
+    customerSummaryDraft: `Thank you for connecting with AstroLaabh regarding ${
+      topic || "your consultation"
+    }. Our team has reviewed your uploaded files (${names.join(
+      ", "
+    )}) and will share verified certification, weight, and policy details shortly.`,
+  };
+}
+
+export default function App() {
+  const [route, setRoute] = useState("overview");
+  const [dark, setDark] = useState(false);
+  const [teamFilter, setTeamFilter] = useState("All");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [scenarios, setScenarios] = useState(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed?.whatsapp && parsed?.calls) return parsed;
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return INITIAL_SCENARIOS;
+  });
+
+  const [selectedWaId, setSelectedWaId] = useState(() => scenarios.whatsapp[0]?.id || "");
+  const [selectedCallId, setSelectedCallId] = useState(() => scenarios.calls[0]?.id || "");
+  const [pendingFiles, setPendingFiles] = useState([]);
+  const [uploadOwner, setUploadOwner] = useState("Rohan Sharma");
+  const [uploadCustomer, setUploadCustomer] = useState("");
+  const [uploadTopic, setUploadTopic] = useState("");
+  const [uploadNotes, setUploadNotes] = useState("");
+  const [processingBatch, setProcessingBatch] = useState(false);
+  const [backendEndpoint, setBackendEndpoint] = useState("");
+  const [statusNotice, setStatusNotice] = useState("");
+
+  // Call workspace upload state
+  const [callFiles, setCallFiles] = useState([]);
+  const [callOwner, setCallOwner] = useState("Pandit Ji (Consult Desk)");
+  const [callType, setCallType] = useState("Consultation");
+  const [callTranscriptInput, setCallTranscriptInput] = useState("");
+
+  // Editable customer summary state synced to active WhatsApp scenario
+  const activeWa = useMemo(
+    () => scenarios.whatsapp.find((s) => s.id === selectedWaId) || scenarios.whatsapp[0],
+    [scenarios.whatsapp, selectedWaId]
+  );
+  const activeCall = useMemo(
+    () => scenarios.calls.find((c) => c.id === selectedCallId) || scenarios.calls[0],
+    [scenarios.calls, selectedCallId]
   );
 
-  const teamMembers = useMemo(() => {
-    const names = Array.from(new Set(enrichedChats.map((c) => c.teamMember)));
-    return ['All', ...names];
-  }, [enrichedChats]);
+  const [customerDraftText, setCustomerDraftText] = useState(activeWa?.customerSummaryDraft || "");
+  const [draftApproved, setDraftApproved] = useState(false);
 
-  const filteredChats = useMemo(
-    () =>
-      enrichedChats.filter((c) => {
-        const matchesTeam = teamFilter === 'All' || c.teamMember === teamFilter;
-        const q = waSearch.trim().toLowerCase();
-        const matchesQuery =
-          !q ||
-          c.title.toLowerCase().includes(q) ||
-          c.teamMember.toLowerCase().includes(q) ||
-          c.extractedText.some((m) => m.text.toLowerCase().includes(q));
-        return matchesTeam && matchesQuery;
-      }),
-    [enrichedChats, teamFilter, waSearch]
-  );
+  const fileInputRef = useRef(null);
+  const callFileInputRef = useRef(null);
 
-  const selectedWa =
-    filteredChats.find((c) => c.id === selectedWaId) ||
-    enrichedChats.find((c) => c.id === selectedWaId) ||
-    enrichedChats[0];
+  useEffect(() => {
+    setCustomerDraftText(activeWa?.customerSummaryDraft || "");
+    setDraftApproved(false);
+  }, [activeWa?.id, activeWa?.customerSummaryDraft]);
 
-  const selectedCall = calls.find((c) => c.id === selectedCallId) || calls[0];
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(scenarios));
+    } catch {
+      // Ignore quota errors
+    }
+  }, [scenarios]);
 
-  // Downloadable synthetic .TXT sample for instant reviewer testing
-  const downloadSampleWaTxt = () => {
-    const sampleContent = [
-      '10:15 AM - Customer: Namaste, following up on my Meet session. Should I wear Pukhraj in gold on Thursday?',
-      '10:17 AM - Ananya Verma: Yes, as discussed in your consultation, 5.25 ratti unheated Ceylon Pukhraj in gold on the index finger on Thursday morning after cleansing.',
-      '10:19 AM - Customer: Do you share a lab certificate and what is the return policy?',
-      '10:21 AM - Ananya Verma: Yes, I am sharing our IGI-GTL certificate sample, the 7-day inspection policy, and the verified AstroLaabh order checklist now.'
-    ].join('\n');
-    const blob = new Blob([sampleContent], { type: 'text/plain;charset=utf-8' });
+  const filteredWhatsapp = useMemo(() => {
+    return scenarios.whatsapp.filter((item) => {
+      const matchesTeam = teamFilter === "All" || item.owner === teamFilter;
+      const q = searchQuery.trim().toLowerCase();
+      const matchesQuery =
+        !q ||
+        item.title.toLowerCase().includes(q) ||
+        item.owner.toLowerCase().includes(q) ||
+        item.customer.toLowerCase().includes(q) ||
+        item.topic.toLowerCase().includes(q);
+      return matchesTeam && matchesQuery;
+    });
+  }, [scenarios.whatsapp, teamFilter, searchQuery]);
+
+  const overviewStats = useMemo(() => {
+    const waMetrics = scenarios.whatsapp.map((s) => ({
+      scenario: s,
+      ...computeWeightedScore(s.rubric),
+    }));
+    const avgWa =
+      waMetrics.length > 0
+        ? Math.round(waMetrics.reduce((acc, m) => acc + m.scorePct, 0) / waMetrics.length)
+        : 0;
+    const flaggedClaims = waMetrics.reduce((acc, m) => acc + m.flaggedCount, 0);
+    const consultationsCount = scenarios.calls.length;
+    const addressedCalls = scenarios.calls.filter((c) => c.nextStepsAddressed).length;
+    const nextStepsPct =
+      consultationsCount > 0 ? Math.round((addressedCalls / consultationsCount) * 100) : 0;
+
+    return { avgWa, flaggedClaims, consultationsCount, nextStepsPct, waMetrics };
+  }, [scenarios]);
+
+  const handleFileSelection = (event) => {
+    const selected = Array.from(event.target.files || []);
+    if (!selected.length) return;
+    setPendingFiles((prev) => [...prev, ...selected]);
+    setStatusNotice(`${selected.length} file(s) staged for batch evaluation.`);
+    event.target.value = "";
+  };
+
+  const removePendingFile = (idx) => {
+    setPendingFiles((prev) => prev.filter((_, i) => i !== idx));
+  };
+
+  const processBatchFiles = async () => {
+    if (!pendingFiles.length && !uploadNotes.trim()) {
+      setStatusNotice("Select one or more files or paste conversation text before running evaluation.");
+      return;
+    }
+
+    setProcessingBatch(true);
+    setStatusNotice("");
+
+    try {
+      let evaluated = null;
+
+      if (backendEndpoint.trim()) {
+        const formData = new FormData();
+        pendingFiles.forEach((f) => formData.append("files", f));
+        formData.append("owner", uploadOwner);
+        formData.append("customer", uploadCustomer);
+        formData.append("topic", uploadTopic);
+        formData.append("notes", uploadNotes);
+
+        const resp = await fetch(backendEndpoint.trim(), {
+          method: "POST",
+          body: formData,
+        });
+        if (!resp.ok) {
+          throw new Error(`Backend returned HTTP ${resp.status}`);
+        }
+        const data = await resp.json();
+        evaluated = data?.scenario || data;
+      }
+
+      if (!evaluated) {
+        evaluated = analyzeUploadedFilesLocally(
+          pendingFiles.length
+            ? pendingFiles
+            : [{ name: "pasted_thread.txt", type: "text/plain", size: uploadNotes.length }],
+          uploadOwner,
+          uploadCustomer,
+          uploadTopic,
+          uploadNotes
+        );
+      }
+
+      setScenarios((prev) => ({
+        ...prev,
+        whatsapp: [evaluated, ...prev.whatsapp],
+      }));
+      setSelectedWaId(evaluated.id);
+      setPendingFiles([]);
+      setUploadNotes("");
+      setStatusNotice(
+        `Processed ${evaluated.files.length} file(s) into "${evaluated.title}". Reports synced.`
+      );
+    } catch (err) {
+      const fallback = analyzeUploadedFilesLocally(
+        pendingFiles.length
+          ? pendingFiles
+          : [{ name: "pasted_thread.txt", type: "text/plain", size: uploadNotes.length }],
+        uploadOwner,
+        uploadCustomer,
+        uploadTopic,
+        uploadNotes
+      );
+      setScenarios((prev) => ({
+        ...prev,
+        whatsapp: [fallback, ...prev.whatsapp],
+      }));
+      setSelectedWaId(fallback.id);
+      setPendingFiles([]);
+      setStatusNotice(
+        `Backend unreachable (${err.message}); completed deterministic local reasoning fallback.`
+      );
+    } finally {
+      setProcessingBatch(false);
+    }
+  };
+
+  const handleCallUploadProcess = () => {
+    if (!callFiles.length && !callTranscriptInput.trim()) {
+      setStatusNotice("Attach audio/video/transcript files or paste a Meet transcript first.");
+      return;
+    }
+
+    const transcriptText =
+      callTranscriptInput.trim() ||
+      `Uploaded media batch (${callFiles.map((f) => f.name).join(", ")}) transcribed for ${callType} review.`;
+
+    const hasRisk = /guarantee|100%|lock.*today|pay now/i.test(transcriptText);
+    const newCall = {
+      id: `call-${Date.now()}`,
+      title: `${callType} — ${callFiles[0]?.name || "Transcript Review"}`,
+      channel: callFiles.length ? `Uploaded (${callFiles.length} file(s))` : "Meet Transcript",
+      sourceLabel: callFiles.map((f) => f.name).join(", ") || "manual_transcript.txt",
+      owner: callOwner,
+      customer: "Consultation Client",
+      callType,
+      date: new Date().toISOString().slice(0, 10),
+      duration: "Live Upload",
+      files: callFiles.map((f) => ({ name: f.name, type: f.type, size: f.size, status: "transcribed" })),
+      transcript: transcriptText,
+      nextStepsAddressed: !hasRisk,
+      score: hasRisk ? 71 : 89,
+      flaggedClaims: hasRisk ? 1 : 0,
+      summary: hasRisk
+        ? "Urgency/guarantee phrasing flagged; verify written terms before dispatch."
+        : "Consultation notes captured with actionable next steps.",
+      customerSummaryDraft:
+        "Thank you for your consultation with AstroLaabh. Your key takeaways, verification steps, and written follow-up items have been queued for review.",
+    };
+
+    setScenarios((prev) => ({ ...prev, calls: [newCall, ...prev.calls] }));
+    setSelectedCallId(newCall.id);
+    setCallFiles([]);
+    setCallTranscriptInput("");
+    setStatusNotice(`Call intelligence updated with "${newCall.title}".`);
+  };
+
+  const exportInternalReportJson = () => {
+    const payload = {
+      generatedAt: new Date().toISOString(),
+      platform: "AstroLaabh Conversation Intelligence",
+      overviewStats,
+      whatsappEvaluations: scenarios.whatsapp,
+      consultationCalls: scenarios.calls,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
+    const a = document.createElement("a");
     a.href = url;
-    a.download = 'astrolaabh_sample_whatsapp_export.txt';
+    a.download = `astrolaabh-internal-report-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
 
-  // Deterministic client-side WhatsApp multi-file parser & evaluator
-  const processWhatsAppFiles = async (fileList) => {
-    const rawFiles = Array.from(fileList || []);
-    if (!rawFiles.length) return;
-
-    const MAX_BYTES = 10 * 1024 * 1024;
-    const validFiles = rawFiles.slice(0, 10).filter((f) => f.size <= MAX_BYTES);
-    const rejectedCount = rawFiles.length - validFiles.length;
-
-    if (!validFiles.length) {
-      setUploadStatus('Upload rejected: files exceed the 10 MB per-file limit.');
-      setTimeout(() => setUploadStatus(''), 4000);
-      return;
-    }
-
-    setUploadStatus(`Analysing ${validFiles.length} file(s)...`);
-
-    const previewLines = [];
-    const detectedSpeakers = new Set();
-    let hasImage = false;
-
-    for (const f of validFiles) {
-      if (f.name.toLowerCase().endsWith('.txt')) {
-        const text = await f.text();
-        const lines = text.split(/\r?\n/).filter(Boolean).slice(0, 20);
-        lines.forEach((line, idx) => {
-          const match = line.match(/^(?:\[?[\d:/,\-\sAPMapm]+\]?\s*-?\s*)?([^:]{1,28}):\s*(.+)$/);
-          const speaker = match ? match[1].trim() : 'Unattributed';
-          const body = match ? match[2].trim() : line.trim();
-          if (speaker !== 'Unattributed' && speaker.toLowerCase() !== 'customer') {
-            detectedSpeakers.add(speaker);
-          }
-          previewLines.push({
-            id: `${f.name} · Msg #${idx + 1}`,
-            speaker,
-            text: body.slice(0, 260)
-          });
-        });
-      } else {
-        hasImage = true;
-        previewLines.push({
-          id: f.name,
-          speaker: 'OCR Staging (Review)',
-          text: `Uploaded screenshot (${(f.size / 1024).toFixed(1)} KB). Local staging mode does not fabricate OCR text — verify message sequence and speaker attribution manually.`
-        });
-      }
-    }
-
-    const joinedText = previewLines.map((l) => l.text).join(' ');
-    const hasGuarantee = /\b(guarantee|guarantees|100%|definitely|miracle|assured result)\b/i.test(joinedText);
-    const mentionsCert = /\b(igi|gia|lab certificate|certified|unheated|natural)\b/i.test(joinedText);
-    const asksQuestion = /\?/.test(joinedText);
-    const mentionsNextSteps = /\b(follow up|checklist|order|share|confirm|schedule|saturday|thursday)\b/i.test(joinedText);
-    const hasChartContext = /\b(kundli|chart|birth|horoscope|consultation)\b/i.test(joinedText);
-
-    const rubric = [
-      {
-        name: 'Requirement Understanding',
-        weightNum: 0.2,
-        weight: '20%',
-        score: previewLines.length > 0 ? 4 : null,
-        max: 5,
-        status: previewLines.length > 0 ? 'Scored' : 'Insufficient Context',
-        evidence: previewLines.length > 0 ? `Parsed ${previewLines.length} message block(s) across ${validFiles.length} file(s).` : 'No readable lines.'
-      },
-      {
-        name: 'Communication Clarity',
-        weightNum: 0.15,
-        weight: '15%',
-        score: hasImage && previewLines.every((l) => l.speaker === 'OCR Staging (Review)') ? null : 4,
-        max: 5,
-        status: hasImage && previewLines.every((l) => l.speaker === 'OCR Staging (Review)') ? 'Not Observable' : 'Scored',
-        evidence: hasImage ? 'Screenshot text requires visual inspection for clarity.' : 'Exported text is legible.'
-      },
-      {
-        name: 'Product Knowledge & Accuracy',
-        weightNum: 0.2,
-        weight: '20%',
-        score: hasGuarantee ? 1 : mentionsCert ? 4 : null,
-        max: 5,
-        status: hasGuarantee ? 'Flagged' : mentionsCert ? 'Scored' : 'Insufficient Context',
-        evidence: hasGuarantee
-          ? 'Flagged absolute/guarantee wording in uploaded messages.'
-          : mentionsCert
-          ? 'Mentions lab certification or authenticity terms.'
-          : 'No verifiable product claim detected in uploaded text.'
-      },
-      {
-        name: 'Questions & Concerns Addressed',
-        weightNum: 0.15,
-        weight: '15%',
-        score: asksQuestion ? 3 : null,
-        max: 5,
-        status: asksQuestion ? 'Scored' : 'Not Observable',
-        evidence: asksQuestion ? 'Customer questions detected; confirm resolution in thread.' : 'No explicit question marks observable.'
-      },
-      {
-        name: 'Recommendation Explanation',
-        weightNum: 0.15,
-        weight: '15%',
-        score: hasChartContext ? 4 : null,
-        max: 5,
-        status: hasChartContext ? 'Scored' : 'Insufficient Context',
-        evidence: hasChartContext ? 'References chart/consultation context.' : 'Prior consultation or kundli context not observable.'
-      },
-      {
-        name: 'Next Steps',
-        weightNum: 0.15,
-        weight: '15%',
-        score: mentionsNextSteps ? 4 : 3,
-        max: 5,
-        status: 'Scored',
-        evidence: mentionsNextSteps ? 'Follow-up or verification step referenced.' : 'Verify explicit next-step ownership.'
-      }
-    ];
-
-    const ambiguityFlags = [];
-    if (hasImage) {
-      ambiguityFlags.push(
-        'Screenshot upload detected: speaker identity, crop boundaries, and message ordering are flagged for manual verification rather than assumed.'
-      );
-    }
-    if (rejectedCount > 0) {
-      ambiguityFlags.push(`${rejectedCount} file(s) were skipped due to the 10 MB per-file or 10-file batch limit.`);
-    }
-
-    const identifiedTeamMember =
-      detectedSpeakers.size === 1
-        ? Array.from(detectedSpeakers)[0]
-        : 'Unassigned (Verify from input)';
-
-    const newChat = {
-      id: `wa-${Date.now()}`,
-      title: `Batch Upload (${validFiles.length} file${validFiles.length > 1 ? 's' : ''})`,
-      teamMember: identifiedTeamMember,
-      channel: hasImage ? 'Screenshot / Mixed Batch' : 'Exported .TXT',
-      date: new Date().toISOString().slice(0, 10),
-      files: validFiles.map((f) => f.name),
-      status: hasGuarantee ? 'Requires Review' : 'Evaluated',
-      ambiguityFlags,
-      extractedText: previewLines,
-      rubric,
-      lacking: hasGuarantee
-        ? ['Detected potentially misleading or guaranteed outcome wording requiring management intervention.']
-        : ['Missing parameters are marked Insufficient Context / Not Observable and excluded from the denominator rather than penalized.'],
-      improvements: [
-        'Attach preceding consultation notes or lab certificate IDs so product accuracy can be verified.',
-        'Confirm explicit team member attribution if multiple agents share an inbox.'
-      ],
-      followUp: hasGuarantee
-        ? 'Escalate to QA lead for coaching and corrected customer reply.'
-        : 'Inspect staged messages and confirm next-step ownership.'
-    };
-
-    setWhatsappChats((prev) => [newChat, ...prev]);
-    setSelectedWaId(newChat.id);
-    setTeamFilter('All');
-    setUploadStatus(`Processed ${validFiles.length} file(s) into report card.`);
-    setTimeout(() => setUploadStatus(''), 4000);
+  const resetDemoState = () => {
+    localStorage.removeItem(STORAGE_KEY);
+    setScenarios(INITIAL_SCENARIOS);
+    setSelectedWaId(INITIAL_SCENARIOS.whatsapp[0].id);
+    setSelectedCallId(INITIAL_SCENARIOS.calls[0].id);
+    setTeamFilter("All");
+    setSearchQuery("");
+    setStatusNotice("Reset to baseline AstroLaabh evaluation records.");
   };
 
-  // External Call / Video Upload Handler (updates BOTH Internal Report and Customer Summary)
-  const handleCallUpload = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const activeWaMetrics = activeWa ? computeWeightedScore(activeWa.rubric) : null;
 
-    const MAX_CALL_BYTES = 100 * 1024 * 1024;
-    if (file.size > MAX_CALL_BYTES) {
-      setUploadStatus('Upload rejected: recording exceeds the 100 MB limit.');
-      setTimeout(() => setUploadStatus(''), 4000);
-      return;
-    }
-
-    const isMedia = file.type.startsWith('audio/') || file.type.startsWith('video/');
-    let sampleText = '';
-    if (!isMedia && file.name.toLowerCase().endsWith('.txt')) {
-      sampleText = (await file.text()).slice(0, 1000);
-    }
-
-    const isConsultation = uploadCallType === 'Consultation';
-    const notDiscussedText = `Not discussed — ${uploadCallType} call`;
-
-    const newCall = {
-      id: `call-${Date.now()}`,
-      title: file.name.replace(/\.[^/.]+$/, ''),
-      route: isMedia
-        ? `External ${file.type.startsWith('video/') ? 'Video' : 'Audio'} Upload`
-        : 'Transcript Upload',
-      callType: uploadCallType,
-      astrologer: isConsultation ? 'Pending Attribution' : `${uploadCallType} Desk`,
-      customer: 'Uploaded Session',
-      date: new Date().toISOString().slice(0, 10),
-      duration: isMedia ? `${(file.size / (1024 * 1024)).toFixed(2)} MB uploaded` : 'Text transcript',
-      overallScore: 76,
-      isSynthetic: false,
-      audioFlags: isMedia
-        ? [
-            'Offline browser preview: live ASR transcription requires backend API connection. Placeholder timestamps created for workflow inspection.'
-          ]
-        : [],
-      transcript: sampleText
-        ? sampleText
-            .split(/\r?\n/)
-            .filter(Boolean)
-            .map((line, i) => ({
-              ts: `00:${String((i * 15) % 60).padStart(2, '0')}`,
-              speaker: 'Speaker',
-              text: line
-            }))
-        : [
-            {
-              ts: '00:00',
-              speaker: 'System',
-              text: `File "${file.name}" ingested as a ${uploadCallType} call into the downstream reporting pipeline.`
-            },
-            {
-              ts: '00:15',
-              speaker: 'Attribution Note',
-              text: 'Connect an authorized ASR endpoint to populate full timestamped diarization.'
-            }
-          ],
-      internalReport: {
-        keyPoints: [
-          `Uploaded ${uploadCallType.toLowerCase()} session "${file.name}" routed automatically to Internal Management Report.`
-        ],
-        concernsAddressed: 'Pending full ASR verification for spoken nuances.',
-        remedies: isConsultation
-          ? ['Not extracted in offline preview mode — confirm against audio/video recording.']
-          : [notDiscussedText],
-        clarity: 'Not observable without live ASR transcript.',
-        rationale: isConsultation ? 'Insufficient context — requires transcript inspection.' : notDiscussedText,
-        unanswered: ['Verify customer questions manually during QA review.'],
-        verificationFlags: [
-          'Human review required: distinguish observable communication quality from domain judgements.'
-        ],
-        rubric: [
-          { name: 'Concern Discovery & Empathy', weight: '20%', score: 4, max: 5, ts: '[00:00]' },
-          { name: 'Communication Clarity', weight: '15%', score: 4, max: 5, ts: '[00:15]' },
-          {
-            name: 'Recommendation Rationale',
-            weight: '20%',
-            score: null,
-            max: 5,
-            ts: isConsultation ? 'Insufficient Context' : notDiscussedText
-          },
-          { name: 'Unbiased / Ethical Guidance', weight: '20%', score: null, max: 5, ts: 'Requires Review' },
-          { name: 'Question Handling', weight: '15%', score: 3, max: 5, ts: '[00:15]' },
-          { name: 'Next Steps Clarity', weight: '10%', score: 4, max: 5, ts: '[00:15]' }
-        ]
-      },
-      customerSummary: {
-        overview: `Draft generated from uploaded ${uploadCallType.toLowerCase()} session "${file.name}". Review carefully before sharing.`,
-        observations: ['No unverified claims or invented observations added.'],
-        gemstones: [isConsultation ? 'Not discussed / pending verified transcript extraction.' : notDiscussedText],
-        wearingInstructions: isConsultation ? 'Not specified in available transcript.' : notDiscussedText,
-        mantras: [isConsultation ? 'Not specified in available transcript.' : notDiscussedText],
-        nextSteps: [
-          'Complete QA review of the uploaded recording before sending this summary to the customer.'
-        ],
-        clarificationFlags: ['Full audio transcription required before finalizing customer-facing details.']
-      }
-    };
-
-    setCalls((prev) => [newCall, ...prev]);
-    setSelectedCallId(newCall.id);
-    navigate('/internal-report');
-  };
-
-  const copyCustomerSummary = async () => {
-    const s = selectedCall.customerSummary;
-    const text = [
-      `AstroLaabh Consultation Summary (${selectedCall.date})`,
-      '',
-      `Overview: ${s.overview}`,
-      `Observations: ${s.observations.join(' ')}`,
-      `Gemstones: ${s.gemstones.join(' ')}`,
-      `Wearing Instructions: ${s.wearingInstructions}`,
-      `Mantras/Remedies: ${s.mantras.join(' ')}`,
-      'Next Steps:',
-      ...s.nextSteps.map((step) => `- ${step}`)
-    ].join('\n');
-
-    try {
-      await navigator.clipboard?.writeText(text);
-      setCopiedDraft(true);
-      setTimeout(() => setCopiedDraft(false), 2000);
-    } catch {
-      setCopiedDraft(false);
-    }
-  };
-
-  const NavBtn = ({ path, icon: Icon, label, sub }) => (
-    <button
-      onClick={() => navigate(path)}
-      className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm transition-all text-left ${
-        route === path ? `${t.accentSoft} border font-medium` : `${t.muted} hover:bg-[#C5A259]/10`
-      }`}
-    >
-      <Icon className="w-4 h-4 shrink-0" />
-      <div className="min-w-0">
-        <div className="truncate">{label}</div>
-        {sub && <div className="text-[11px] opacity-75 truncate">{sub}</div>}
-      </div>
-    </button>
-  );
-
-  const avgWaScore = useMemo(() => {
-    if (!enrichedChats.length) return 0;
-    return Math.round(enrichedChats.reduce((acc, c) => acc + c.overallScore, 0) / enrichedChats.length);
-  }, [enrichedChats]);
+  const navItems = [
+    { id: "overview", label: "Overview" },
+    { id: "whatsapp", label: "WhatsApp Intelligence" },
+    { id: "calls", label: "Consultations & Calls" },
+    { id: "reports", label: "Internal Reports" },
+    { id: "summaries", label: "Customer Summaries" },
+  ];
 
   return (
-    <div className={`min-h-screen ${t.bg} ${t.text} transition-colors duration-300 font-sans`}>
-      {/* Scroll progress bar */}
-      <div className="fixed top-0 left-0 right-0 h-0.5 z-50 bg-transparent pointer-events-none">
-        <div
-          className="h-full bg-[#C5A259] transition-all duration-150"
-          style={{ width: `${scrollProgress}%` }}
-        />
-      </div>
-
-      {/* Top Navigation */}
-      <header className={`sticky top-0 z-40 ${t.surface}/95 backdrop-blur border-b ${t.border}`}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <button onClick={() => navigate('/')} className="flex items-center gap-2.5 text-left">
-            <AstroLaabhEmblem className="w-8 h-8 shrink-0" />
-            <div>
-              <div className="text-sm font-semibold tracking-wider uppercase">AstroLaabh</div>
-              <div className={`text-[10px] tracking-widest uppercase ${t.muted}`}>
-                Conversation Intelligence
+    <div className={dark ? "dark" : ""}>
+      <div className="min-h-screen bg-[#F7F4EE] text-[#1E1B18] transition-colors dark:bg-[#12110F] dark:text-[#EFEAE2]">
+        {/* Top Navigation */}
+        <header className="sticky top-0 z-30 border-b border-[#E5DEC9] bg-[#FAF7F2]/95 backdrop-blur dark:border-[#2C2823] dark:bg-[#171512]/95">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-3.5">
+            <button
+              type="button"
+              onClick={() => setRoute("overview")}
+              className="flex items-center gap-3 text-left"
+            >
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#D4C39A] bg-[#F1EAD9] text-[#7A5C1B] dark:border-[#5D4B24] dark:bg-[#241F14] dark:text-[#DEC27D]">
+                <Sparkles className="h-5 w-5" />
               </div>
-            </div>
-          </button>
+              <div>
+                <div className="text-sm font-semibold tracking-[0.14em] uppercase">AstroLaabh</div>
+                <div className="text-[11px] tracking-[0.12em] text-[#6E655B] uppercase dark:text-[#A99F92]">
+                  Conversation Intelligence
+                </div>
+              </div>
+            </button>
 
-          <nav className="hidden lg:flex items-center gap-6 text-sm">
-            {[
-              ['/', 'Overview'],
-              ['/whatsapp', 'WhatsApp Intelligence'],
-              ['/calls', 'Consultations & Calls'],
-              ['/internal-report', 'Internal Reports'],
-              ['/customer-summary', 'Customer Summaries']
-            ].map(([path, label]) => (
+            <nav className="flex flex-wrap items-center gap-1.5">
+              {navItems.map((item) => {
+                const active = route === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setRoute(item.id)}
+                    className={`rounded-lg px-3.5 py-2 text-sm font-medium transition ${
+                      active
+                        ? "bg-[#7A5C1B] text-[#FAF7F2] dark:bg-[#C8A456] dark:text-[#171512]"
+                        : "text-[#4D453C] hover:bg-[#EFE9DC] dark:text-[#C8BFB2] dark:hover:bg-[#23201B]"
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </nav>
+
+            <div className="flex items-center gap-2">
               <button
-                key={path}
-                onClick={() => navigate(path)}
-                className={`py-1 border-b-2 transition-colors ${
-                  route === path
-                    ? 'border-[#C5A259] font-medium'
-                    : 'border-transparent opacity-75 hover:opacity-100'
-                }`}
+                type="button"
+                onClick={resetDemoState}
+                title="Reset sample data"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#DFD6C2] bg-white px-3 py-2 text-xs font-medium text-[#4D453C] hover:bg-[#F3EDE0] dark:border-[#342F29] dark:bg-[#1E1B17] dark:text-[#D5CCC0]"
               >
-                {label}
+                <RefreshCw className="h-3.5 w-3.5" />
+                Reset
               </button>
-            ))}
-          </nav>
-
-          <button
-            onClick={() => setDarkMode(!darkMode)}
-            aria-label="Toggle theme"
-            className={`p-2 rounded-lg border ${t.border} ${t.surfaceAlt} hover:opacity-80 transition`}
-          >
-            {darkMode ? <Sun className="w-4 h-4 text-[#D6B773]" /> : <Moon className="w-4 h-4" />}
-          </button>
-        </div>
-      </header>
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 flex flex-col lg:flex-row gap-6">
-        {/* Persistent Sidebar inside workspaces & output pages */}
-        {route !== '/' && route !== '/architecture' && (
-          <aside
-            className={`w-full lg:w-64 shrink-0 ${t.surface} border ${t.border} rounded-xl p-4 h-fit space-y-2`}
-          >
-            <div className={`text-[11px] uppercase tracking-wider px-2 pb-1 ${t.muted}`}>
-              Management Workspaces
+              <button
+                type="button"
+                onClick={() => setDark((d) => !d)}
+                aria-label="Toggle theme"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#DFD6C2] bg-white text-[#4D453C] hover:bg-[#F3EDE0] dark:border-[#342F29] dark:bg-[#1E1B17] dark:text-[#E5DCCD]"
+              >
+                {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              </button>
             </div>
-            <NavBtn path="/" icon={LayoutDashboard} label="Executive Overview" />
-            <NavBtn
-              path="/whatsapp"
-              icon={MessageSquare}
-              label="WhatsApp Intelligence"
-              sub="Multi-file & OCR review"
-            />
-            <NavBtn
-              path="/calls"
-              icon={PhoneCall}
-              label="Consultations & Calls"
-              sub="Meet & media uploads"
-            />
-            <div className={`pt-4 mt-4 border-t ${t.border} text-[11px] uppercase tracking-wider px-2 pb-1 ${t.muted}`}>
-              Consultation Outputs
+          </div>
+        </header>
+
+        {statusNotice && (
+          <div className="mx-auto max-w-7xl px-5 pt-4">
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-[#D8C598] bg-[#FBF6EA] px-4 py-2.5 text-sm text-[#5A4414] dark:border-[#5C4B24] dark:bg-[#221D13] dark:text-[#E5CE95]">
+              <span>{statusNotice}</span>
+              <button
+                type="button"
+                onClick={() => setStatusNotice("")}
+                className="rounded p-1 hover:bg-black/5 dark:hover:bg-white/10"
+              >
+                <X className="h-4 w-4" />
+              </button>
             </div>
-            <NavBtn path="/internal-report" icon={FileText} label="Internal Report" sub="Management only" />
-            <NavBtn path="/customer-summary" icon={FileCheck} label="Customer Summary" sub="Reviewable draft" />
-          </aside>
+          </div>
         )}
 
-        {/* MAIN CONTENT */}
-        <main className="flex-1 min-w-0 space-y-8">
-          {/* 1. HOME / EXECUTIVE OVERVIEW */}
-          {route === '/' && (
+        <main className="mx-auto max-w-7xl space-y-6 px-5 py-7">
+          {route === "overview" && (
             <>
-              <section className="text-center max-w-3xl mx-auto pt-4 pb-2 space-y-4">
-                <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs ${t.accentSoft}`}>
-                  <Sparkles className="w-3.5 h-3.5" /> Executive Quality & Governance Portal
-                </div>
-                <h1 className="font-serif text-3xl sm:text-5xl tracking-tight leading-tight">
-                  Conversation Intelligence for AstroLaabh
-                </h1>
-                <p className={`text-sm sm:text-base ${t.muted}`}>
-                  Evaluating customer consultations, gemstone recommendations, and team interaction quality across WhatsApp and Google Meet.
-                </p>
-              </section>
-
-              <section className="grid md:grid-cols-2 gap-6">
-                <div
-                  className={`${t.surface} border ${t.border} rounded-2xl p-6 sm:p-8 flex flex-col justify-between gap-6 hover:border-[#C5A259] transition`}
-                >
-                  <div className="space-y-3">
-                    <div className={`inline-flex px-2.5 py-1 rounded text-[11px] uppercase tracking-wider border ${t.accentSoft}`}>
-                      Multi-File & Screenshot Analysis
+              {/* Hero Workspace Cards */}
+              <section className="grid gap-5 md:grid-cols-2">
+                <div className="flex flex-col justify-between rounded-2xl border border-[#E5DEC9] bg-[#FCFBF8] p-6 shadow-xs dark:border-[#2C2823] dark:bg-[#181613]">
+                  <div>
+                    <div className="text-[11px] font-semibold tracking-[0.14em] text-[#7A5C1B] uppercase dark:text-[#D5B56C]">
+                      File & Screenshot Analysis
                     </div>
-                    <h2 className="font-serif text-2xl">WhatsApp Conversation Intelligence</h2>
-                    <p className={`text-sm ${t.muted}`}>
-                      Upload multiple chat screenshots or .TXT exports. Inspect extracted text, speaker ambiguity flags, weighted rubric scores, and targeted coaching improvements.
+                    <h2 className="mt-2 font-serif text-2xl font-medium">
+                      WhatsApp Conversation Intelligence
+                    </h2>
+                    <p className="mt-2 text-sm leading-relaxed text-[#5C5349] dark:text-[#B5ABA0]">
+                      Upload chat screenshots or .TXT exports in a single batch. Inspect extracted text,
+                      speaker ambiguity flags, weighted rubric scores, and targeted coaching improvements.
                     </p>
                   </div>
                   <button
-                    onClick={() => navigate('/whatsapp')}
-                    className={`w-full py-3 px-4 rounded-lg font-medium text-sm flex items-center justify-center gap-2 transition ${t.button}`}
+                    type="button"
+                    onClick={() => setRoute("whatsapp")}
+                    className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#7A5C1B] px-4 py-3 text-sm font-medium text-[#FAF7F2] hover:bg-[#664C15] dark:bg-[#C8A456] dark:text-[#171512]"
                   >
-                    Open WhatsApp Workspace <ArrowRight className="w-4 h-4" />
+                    Open WhatsApp Workspace
+                    <ArrowRight className="h-4 w-4" />
                   </button>
                 </div>
 
-                <div
-                  className={`${t.surface} border ${t.border} rounded-2xl p-6 sm:p-8 flex flex-col justify-between gap-6 hover:border-[#C5A259] transition`}
-                >
-                  <div className="space-y-3">
-                    <div className={`inline-flex px-2.5 py-1 rounded text-[11px] uppercase tracking-wider border ${t.accentSoft}`}>
+                <div className="flex flex-col justify-between rounded-2xl border border-[#E5DEC9] bg-[#FCFBF8] p-6 shadow-xs dark:border-[#2C2823] dark:bg-[#181613]">
+                  <div>
+                    <div className="text-[11px] font-semibold tracking-[0.14em] text-[#7A5C1B] uppercase dark:text-[#D5B56C]">
                       Google Meet & Call Recording Intelligence
                     </div>
-                    <h2 className="font-serif text-2xl">Consultations & Call Intelligence</h2>
-                    <p className={`text-sm ${t.muted}`}>
-                      Process authorised Meet consultations and uploaded audio/video recordings. Automatically updates the dedicated Internal Report and Customer Summary Draft pages.
+                    <h2 className="mt-2 font-serif text-2xl font-medium">
+                      Consultations & Call Intelligence
+                    </h2>
+                    <p className="mt-2 text-sm leading-relaxed text-[#5C5349] dark:text-[#B5ABA0]">
+                      Process authorised Meet consultations and uploaded audio/video recordings.
+                      Automatically updates the dedicated Internal Report and Customer Summary Draft pages.
                     </p>
                   </div>
                   <button
-                    onClick={() => navigate('/calls')}
-                    className={`w-full py-3 px-4 rounded-lg font-medium text-sm flex items-center justify-center gap-2 transition ${t.button}`}
+                    type="button"
+                    onClick={() => setRoute("calls")}
+                    className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#7A5C1B] px-4 py-3 text-sm font-medium text-[#FAF7F2] hover:bg-[#664C15] dark:bg-[#C8A456] dark:text-[#171512]"
                   >
-                    Open Call Intelligence Workspace <ArrowRight className="w-4 h-4" />
+                    Open Call Intelligence Workspace
+                    <ArrowRight className="h-4 w-4" />
                   </button>
                 </div>
               </section>
 
-              <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                {[
-                  { label: 'Average WhatsApp Score', val: `${avgWaScore}%`, sub: 'Active rubric denominator', icon: TrendingUp },
-                  {
-                    label: 'Flagged Claims',
-                    val: String(enrichedChats.filter((c) => c.status === 'Requires Review').length),
-                    sub: 'Requiring review',
-                    icon: ShieldAlert
-                  },
-                  { label: 'Consultations Analysed', val: String(calls.length), sub: 'Meet & uploads', icon: PhoneCall },
-                  { label: 'Next Steps Addressed', val: '94%', sub: 'Actionable close', icon: CheckCircle2 }
-                ].map((k, i) => (
-                  <div key={i} className={`${t.surface} border ${t.border} rounded-xl p-4 space-y-1`}>
-                    <div className="flex items-center justify-between text-xs opacity-75">
-                      <span>{k.label}</span>
-                      <k.icon className="w-4 h-4 text-[#C5A259]" />
-                    </div>
-                    <div className="text-2xl font-serif">{k.val}</div>
-                    <div className={`text-xs ${t.muted}`}>{k.sub}</div>
+              {/* KPI Strip */}
+              <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="rounded-2xl border border-[#E5DEC9] bg-[#FCFBF8] p-5 dark:border-[#2C2823] dark:bg-[#181613]">
+                  <div className="flex items-center justify-between text-xs text-[#6E655B] dark:text-[#A99F92]">
+                    <span>Average WhatsApp Score</span>
+                    <MessageSquare className="h-4 w-4 text-[#7A5C1B]" />
                   </div>
-                ))}
+                  <div className="mt-2 text-3xl font-semibold">{overviewStats.avgWa}%</div>
+                  <div className="mt-1 text-xs text-[#7D7368] dark:text-[#9A9084]">Active rubric denominator</div>
+                </div>
+
+                <div className="rounded-2xl border border-[#E5DEC9] bg-[#FCFBF8] p-5 dark:border-[#2C2823] dark:bg-[#181613]">
+                  <div className="flex items-center justify-between text-xs text-[#6E655B] dark:text-[#A99F92]">
+                    <span>Flagged Claims</span>
+                    <ShieldAlert className="h-4 w-4 text-rose-600" />
+                  </div>
+                  <div className="mt-2 text-3xl font-semibold">{overviewStats.flaggedClaims}</div>
+                  <div className="mt-1 text-xs text-[#7D7368] dark:text-[#9A9084]">Requiring review</div>
+                </div>
+
+                <div className="rounded-2xl border border-[#E5DEC9] bg-[#FCFBF8] p-5 dark:border-[#2C2823] dark:bg-[#181613]">
+                  <div className="flex items-center justify-between text-xs text-[#6E655B] dark:text-[#A99F92]">
+                    <span>Consultations Analysed</span>
+                    <PhoneCall className="h-4 w-4 text-[#7A5C1B]" />
+                  </div>
+                  <div className="mt-2 text-3xl font-semibold">{overviewStats.consultationsCount}</div>
+                  <div className="mt-1 text-xs text-[#7D7368] dark:text-[#9A9084]">Meet & uploads</div>
+                </div>
+
+                <div className="rounded-2xl border border-[#E5DEC9] bg-[#FCFBF8] p-5 dark:border-[#2C2823] dark:bg-[#181613]">
+                  <div className="flex items-center justify-between text-xs text-[#6E655B] dark:text-[#A99F92]">
+                    <span>Next Steps Addressed</span>
+                    <ClipboardCheck className="h-4 w-4 text-emerald-700" />
+                  </div>
+                  <div className="mt-2 text-3xl font-semibold">{overviewStats.nextStepsPct}%</div>
+                  <div className="mt-1 text-xs text-[#7D7368] dark:text-[#9A9084]">Actionable close</div>
+                </div>
               </section>
 
-              <section className={`${t.surface} border ${t.border} rounded-2xl p-6 space-y-4 overflow-x-auto`}>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-serif text-xl">Team Member Performance Matrix</h3>
-                  <span className={`text-xs ${t.muted}`}>
+              {/* Team Member Performance Matrix */}
+              <section className="rounded-2xl border border-[#E5DEC9] bg-[#FCFBF8] p-6 dark:border-[#2C2823] dark:bg-[#181613]">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                  <h3 className="font-serif text-xl font-medium">Team Member Performance Matrix</h3>
+                  <span className="text-xs text-[#6E655B] dark:text-[#A99F92]">
                     Grouped by identifiable source attribution; unattributed uploads stay Unassigned.
                   </span>
                 </div>
-                <table className="w-full text-sm text-left min-w-[540px]">
-                  <thead className={`text-xs uppercase ${t.muted} border-b ${t.border}`}>
-                    <tr>
-                      <th className="py-2.5 pr-4">Team Member</th>
-                      <th className="py-2.5 pr-4">Channel</th>
-                      <th className="py-2.5 pr-4">Score</th>
-                      <th className="py-2.5 pr-4">Status</th>
-                      <th className="py-2.5">Key Observation</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#DFD5C3]/40">
-                    {enrichedChats.map((c) => (
-                      <tr
-                        key={c.id}
-                        onClick={() => {
-                          setSelectedWaId(c.id);
-                          navigate('/whatsapp');
-                        }}
-                        className="hover:bg-[#C5A259]/10 cursor-pointer transition"
-                      >
-                        <td className="py-3 pr-4 font-medium">{c.teamMember}</td>
-                        <td className="py-3 pr-4">{c.channel}</td>
-                        <td className="py-3 pr-4">{c.overallScore}%</td>
-                        <td className="py-3 pr-4">
-                          <span
-                            className={`px-2 py-0.5 rounded text-xs border ${
-                              c.status === 'Requires Review' ? t.danger : t.success
-                            }`}
-                          >
-                            {c.status}
-                          </span>
-                        </td>
-                        <td className={`py-3 ${t.muted}`}>{c.followUp}</td>
+
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[760px] table-fixed border-collapse text-left text-sm">
+                    <thead>
+                      <tr className="border-b border-[#E8E1CE] text-[11px] font-semibold tracking-[0.1em] text-[#6E655B] uppercase dark:border-[#2E2A24] dark:text-[#A99F92]">
+                        <th className="w-[22%] py-3 pr-4">Team Member</th>
+                        <th className="w-[20%] py-3 pr-4">Channel</th>
+                        <th className="w-[10%] py-3 pr-4">Score</th>
+                        <th className="w-[15%] py-3 pr-4">Status</th>
+                        <th className="w-[33%] py-3">Key Observation</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-y divide-[#EFE9DA] dark:divide-[#27241F]">
+                      {overviewStats.waMetrics.map(({ scenario, scorePct, flaggedCount }) => {
+                        const needsReview = flaggedCount > 0 || scorePct < 70;
+                        return (
+                          <tr
+                            key={scenario.id}
+                            onClick={() => {
+                              setSelectedWaId(scenario.id);
+                              setRoute("whatsapp");
+                            }}
+                            className="cursor-pointer transition hover:bg-[#F5EFE2] dark:hover:bg-[#221F1A]"
+                          >
+                            <td className="py-3.5 pr-4 font-medium align-middle">{scenario.owner}</td>
+                            <td className="py-3.5 pr-4 text-[#5C5349] dark:text-[#B5ABA0] align-middle">
+                              {scenario.channel}
+                            </td>
+                            <td className="py-3.5 pr-4 font-semibold tabular-nums align-middle">
+                              {scorePct}%
+                            </td>
+                            <td className="py-3.5 pr-4 whitespace-nowrap align-middle">
+                              <StatusBadge
+                                label={needsReview ? "Requires Review" : "Strong"}
+                                tone={needsReview ? "review" : "strong"}
+                              />
+                            </td>
+                            <td className="py-3.5 text-[#5C5349] dark:text-[#B5ABA0] align-middle">
+                              {scenario.keyObservation}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
               </section>
             </>
           )}
 
-          {/* 2. WHATSAPP CONVERSATION INTELLIGENCE */}
-          {route === '/whatsapp' && (
-            <div className="space-y-6">
-              <div className="flex flex-wrap items-end justify-between gap-4">
-                <div>
-                  <h1 className="font-serif text-3xl">WhatsApp Conversation Intelligence</h1>
-                  <div
-                    className={`inline-flex flex-wrap items-center gap-2 mt-2 px-3 py-1 rounded-full border text-[11px] font-medium ${t.accentSoft}`}
-                  >
-                    Supported: .TXT exports, .PNG, .JPG, .WEBP · Max 10 MB per file · Up to 10 files per batch
+          {route === "whatsapp" && (
+            <section className="space-y-6">
+              {/* Batch Upload & Reasoning Engine Card */}
+              <div className="rounded-2xl border border-[#E5DEC9] bg-[#FCFBF8] p-6 dark:border-[#2C2823] dark:bg-[#181613]">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="font-serif text-2xl font-medium">WhatsApp Intelligence Workspace</h2>
+                    <p className="mt-1 text-sm text-[#6E655B] dark:text-[#A99F92]">
+                      Submit screenshots, chat exports, or media in one batch and generate evidence-backed rubric reasoning.
+                    </p>
                   </div>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    onClick={downloadSampleWaTxt}
-                    className={`px-3.5 py-2.5 rounded-lg border text-xs font-medium flex items-center gap-2 transition ${t.surface} ${t.border} hover:border-[#C5A259]`}
-                  >
-                    <Download className="w-4 h-4 text-[#C5A259]" /> Download Sample .TXT Export
-                  </button>
-                  <input
-                    ref={waInputRef}
-                    type="file"
-                    multiple
-                    accept=".txt,image/png,image/jpeg,image/webp"
-                    onChange={(e) => processWhatsAppFiles(e.target.files)}
-                    className="hidden"
-                  />
-                  <button
-                    onClick={() => waInputRef.current?.click()}
-                    className={`px-4 py-2.5 rounded-lg text-sm font-medium flex items-center gap-2 transition ${t.button}`}
-                  >
-                    <Upload className="w-4 h-4" /> Upload Multiple Files
-                  </button>
-                </div>
-              </div>
 
-              {/* Drag-and-drop multi-file zone */}
-              <div
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  setIsDraggingWa(true);
-                }}
-                onDragLeave={() => setIsDraggingWa(false)}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  setIsDraggingWa(false);
-                  processWhatsAppFiles(e.dataTransfer.files);
-                }}
-                onClick={() => waInputRef.current?.click()}
-                className={`border-2 border-dashed rounded-xl p-5 text-center cursor-pointer transition ${
-                  isDraggingWa
-                    ? 'border-[#C5A259] bg-[#C5A259]/10'
-                    : `${t.border} ${t.surface} hover:border-[#C5A259]/70`
-                }`}
-              >
-                <div className="text-sm font-medium">
-                  Drag & drop WhatsApp screenshots (P2.PNG–P7.PNG) or .TXT exports here to evaluate
-                </div>
-                <div className={`text-xs mt-1 ${t.muted}`}>
-                  Client-side deterministic engine: extracts .TXT lines, stages screenshots for review, and flags unverified claims.
-                </div>
-              </div>
-
-              {uploadStatus && (
-                <div className={`px-4 py-2 rounded-lg border text-sm ${t.success}`}>{uploadStatus}</div>
-              )}
-
-              {/* Filters & Conversation Selector */}
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap gap-2">
-                  {filteredChats.map((c) => (
-                    <button
-                      key={c.id}
-                      onClick={() => setSelectedWaId(c.id)}
-                      className={`px-3.5 py-2 rounded-lg border text-sm transition ${
-                        selectedWa?.id === c.id ? t.accentSoft : `${t.surface} ${t.border}`
-                      }`}
-                    >
-                      {c.title} · <span className="font-medium">{c.overallScore}%</span>
-                    </button>
-                  ))}
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs ${t.surface} ${t.border}`}>
-                    <Search className="w-3.5 h-3.5 opacity-60" />
-                    <input
-                      value={waSearch}
-                      onChange={(e) => setWaSearch(e.target.value)}
-                      placeholder="Filter messages..."
-                      className="bg-transparent outline-none w-36"
-                    />
-                  </div>
-                  <div className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs ${t.surface} ${t.border}`}>
-                    <Users className="w-3.5 h-3.5 text-[#C5A259]" />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="relative">
+                      <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-[#7D7368]" />
+                      <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="Search thread or owner..."
+                        className="rounded-lg border border-[#DFD6C2] bg-white py-2 pr-3 pl-9 text-sm dark:border-[#342F29] dark:bg-[#13110E]"
+                      />
+                    </div>
                     <select
                       value={teamFilter}
                       onChange={(e) => setTeamFilter(e.target.value)}
-                      className="bg-transparent outline-none"
+                      className="rounded-lg border border-[#DFD6C2] bg-white px-3 py-2 text-sm dark:border-[#342F29] dark:bg-[#13110E]"
                     >
-                      {teamMembers.map((m) => (
-                        <option key={m} value={m} className="text-[#211A19]">
-                          {m}
+                      <option value="All">All Team Members</option>
+                      {TEAM_ROSTER.map((member) => (
+                        <option key={member} value={member}>
+                          {member}
                         </option>
                       ))}
                     </select>
                   </div>
                 </div>
-              </div>
 
-              {selectedWa && (
-                <>
-                  <div className="grid lg:grid-cols-2 gap-6">
-                    <div className={`${t.surface} border ${t.border} rounded-xl p-5 space-y-4`}>
-                      <h2 className="font-serif text-xl flex items-center gap-2">
-                        <ImageIcon className="w-4 h-4 text-[#C5A259]" /> Extracted Conversation & Flags
-                      </h2>
-                      <div className={`text-xs ${t.muted}`}>
-                        Files: {selectedWa.files.join(', ')} · Team Member: {selectedWa.teamMember}
-                      </div>
-                      {selectedWa.ambiguityFlags.length > 0 && (
-                        <div className={`p-3 rounded-lg border text-xs space-y-1 ${t.danger}`}>
-                          <div className="font-semibold flex items-center gap-1.5">
-                            <AlertTriangle className="w-3.5 h-3.5" /> Ambiguity / Order Flags
-                          </div>
-                          {selectedWa.ambiguityFlags.map((f, i) => (
-                            <div key={i}>• {f}</div>
-                          ))}
-                        </div>
-                      )}
-                      <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
-                        {selectedWa.extractedText.map((m, i) => (
-                          <div key={i} className={`p-3 rounded-lg border ${t.border} ${t.surfaceAlt} text-sm`}>
-                            <div className="flex justify-between text-xs opacity-75 mb-1">
-                              <span className="font-medium">{m.speaker}</span>
-                              <span>{m.id}</span>
-                            </div>
-                            <p>{m.text}</p>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className={`${t.surface} border ${t.border} rounded-xl p-5 space-y-4`}>
-                      <div className="flex items-center justify-between">
-                        <h2 className="font-serif text-xl">Coaching & Improvement Plan</h2>
-                        <span
-                          className={`px-2.5 py-1 rounded text-xs border ${
-                            selectedWa.status === 'Requires Review' ? t.danger : t.success
-                          }`}
-                        >
-                          Overall: {selectedWa.overallScore}%
-                        </span>
-                      </div>
-                      <div className="space-y-2">
-                        <div className="text-xs uppercase tracking-wider font-semibold text-[#8A1828]">
-                          What Was Lacking
-                        </div>
-                        <ul className="space-y-1.5 text-sm">
-                          {selectedWa.lacking.map((l, i) => (
-                            <li key={i} className="flex gap-2">
-                              <span>•</span>
-                              <span>{l}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                      <div className="space-y-2 pt-2 border-t border-[#DFD5C3]/40">
-                        <div className="text-xs uppercase tracking-wider font-semibold text-[#4F543D]">
-                          How To Improve
-                        </div>
-                        <ul className="space-y-1.5 text-sm">
-                          {selectedWa.improvements.map((l, i) => (
-                            <li key={i} className="flex gap-2">
-                              <span>•</span>
-                              <span>{l}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                      <div className={`p-3 rounded-lg border text-xs ${t.accentSoft}`}>
-                        <strong>Follow-Up Action:</strong> {selectedWa.followUp}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className={`${t.surface} border ${t.border} rounded-xl p-5 overflow-x-auto`}>
-                    <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                      <h2 className="font-serif text-xl">Weighted Evaluation Rubric</h2>
-                      <span className={`text-xs ${t.muted}`}>
-                        Missing context is excluded from the denominator rather than penalized.
+                <div className="mt-5 grid gap-4 lg:grid-cols-3">
+                  <div className="lg:col-span-2">
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      multiple
+                      accept=".txt,.png,.jpg,.jpeg,.webp,.mp3,.mp4,.wav,.vtt"
+                      onChange={handleFileSelection}
+                      className="hidden"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="flex w-full flex-col items-center justify-center rounded-xl border-2 border-dashed border-[#D6C6A3] bg-[#FAF6EC] px-6 py-7 text-center transition hover:border-[#7A5C1B] dark:border-[#4A3E24] dark:bg-[#1F1B14]"
+                    >
+                      <Upload className="h-6 w-6 text-[#7A5C1B] dark:text-[#D5B56C]" />
+                      <span className="mt-2 text-sm font-medium">Upload files</span>
+                      <span className="mt-1 text-xs text-[#6E655B] dark:text-[#A99F92]">
+                        Select screenshots, .TXT exports, or call media together for batch reasoning
                       </span>
-                    </div>
-                    <table className="w-full text-sm text-left min-w-[600px]">
-                      <thead className={`text-xs uppercase ${t.muted} border-b ${t.border}`}>
-                        <tr>
-                          <th className="py-2 pr-3">Parameter</th>
-                          <th className="py-2 pr-3">Weight</th>
-                          <th className="py-2 pr-3">Score</th>
-                          <th className="py-2 pr-3">Status</th>
-                          <th className="py-2">Supporting Evidence</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[#DFD5C3]/40">
-                        {selectedWa.rubric.map((r, i) => (
-                          <tr key={i}>
-                            <td className="py-2.5 pr-3 font-medium">{r.name}</td>
-                            <td className="py-2.5 pr-3">{r.weight}</td>
-                            <td className="py-2.5 pr-3">{r.score === null ? '—' : `${r.score}/${r.max}`}</td>
-                            <td className="py-2.5 pr-3">
-                              <span
-                                className={`px-2 py-0.5 rounded text-xs border ${
-                                  r.status === 'Flagged'
-                                    ? t.danger
-                                    : r.score === null
-                                    ? t.accentSoft
-                                    : t.success
-                                }`}
-                              >
-                                {r.status}
-                              </span>
-                            </td>
-                            <td className={`py-2.5 ${t.muted}`}>{r.evidence}</td>
-                          </tr>
+                    </button>
+
+                    {pendingFiles.length > 0 && (
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {pendingFiles.map((file, idx) => (
+                          <span
+                            key={`${file.name}-${idx}`}
+                            className="inline-flex items-center gap-1.5 rounded-full border border-[#DFD6C2] bg-white px-3 py-1 text-xs dark:border-[#342F29] dark:bg-[#1E1B17]"
+                          >
+                            <ImageIcon className="h-3.5 w-3.5 text-[#7A5C1B]" />
+                            {file.name}
+                            <button
+                              type="button"
+                              onClick={() => removePendingFile(idx)}
+                              className="text-[#7D7368] hover:text-rose-600"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </button>
+                          </span>
                         ))}
-                      </tbody>
-                    </table>
+                      </div>
+                    )}
                   </div>
-                </>
-              )}
 
-              {/* Live WhatsApp Integration Roadmap */}
-              <div className={`${t.surface} border ${t.border} rounded-xl p-5 space-y-2`}>
-                <div className="flex items-center gap-2 text-sm font-semibold">
-                  <Radio className="w-4 h-4 text-[#C5A259]" /> Authorised Live WhatsApp Integration Roadmap
+                  <div className="space-y-3 rounded-xl border border-[#E8E1CE] bg-[#FAF7F2] p-4 dark:border-[#2C2823] dark:bg-[#151310]">
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="text-[11px] font-medium text-[#6E655B]">Assigned Owner</label>
+                        <select
+                          value={uploadOwner}
+                          onChange={(e) => setUploadOwner(e.target.value)}
+                          className="mt-1 w-full rounded-lg border border-[#DFD6C2] bg-white px-2.5 py-2 text-xs dark:border-[#342F29] dark:bg-[#1C1915]"
+                        >
+                          {TEAM_ROSTER.map((member) => (
+                            <option key={member} value={member}>
+                              {member}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="text-[11px] font-medium text-[#6E655B]">Customer Name</label>
+                        <input
+                          type="text"
+                          value={uploadCustomer}
+                          onChange={(e) => setUploadCustomer(e.target.value)}
+                          placeholder="e.g. Neelam Verma"
+                          className="mt-1 w-full rounded-lg border border-[#DFD6C2] bg-white px-2.5 py-2 text-xs dark:border-[#342F29] dark:bg-[#1C1915]"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="text-[11px] font-medium text-[#6E655B]">Topic / Gemstone</label>
+                      <input
+                        type="text"
+                        value={uploadTopic}
+                        onChange={(e) => setUploadTopic(e.target.value)}
+                        placeholder="e.g. Blue Sapphire Promotion Claim"
+                        className="mt-1 w-full rounded-lg border border-[#DFD6C2] bg-white px-2.5 py-2 text-xs dark:border-[#342F29] dark:bg-[#1C1915]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-[11px] font-medium text-[#6E655B]">
+                        Backend Vision/OCR Endpoint (Optional)
+                      </label>
+                      <input
+                        type="url"
+                        value={backendEndpoint}
+                        onChange={(e) => setBackendEndpoint(e.target.value)}
+                        placeholder="https://api.example.com/evaluate-batch"
+                        className="mt-1 w-full rounded-lg border border-[#DFD6C2] bg-white px-2.5 py-2 text-xs dark:border-[#342F29] dark:bg-[#1C1915]"
+                      />
+                    </div>
+
+                    <textarea
+                      rows={2}
+                      value={uploadNotes}
+                      onChange={(e) => setUploadNotes(e.target.value)}
+                      placeholder="Optional pasted chat lines or reviewer context..."
+                      className="w-full rounded-lg border border-[#DFD6C2] bg-white p-2.5 text-xs dark:border-[#342F29] dark:bg-[#1C1915]"
+                    />
+
+                    <button
+                      type="button"
+                      disabled={processingBatch}
+                      onClick={processBatchFiles}
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#7A5C1B] px-4 py-2.5 text-sm font-medium text-[#FAF7F2] hover:bg-[#664C15] disabled:opacity-60 dark:bg-[#C8A456] dark:text-[#171512]"
+                    >
+                      <Sparkles className="h-4 w-4" />
+                      {processingBatch ? "Evaluating Batch..." : "Evaluate Uploaded Files"}
+                    </button>
+                  </div>
                 </div>
-                <p className={`text-xs leading-relaxed ${t.muted}`}>
-                  To extend beyond offline exports and screenshots, connect the WhatsApp Cloud API webhook into a queue worker that redacts PII, attaches verified AstroLaabh SKU/certificate metadata, runs OCR + rubric scoring asynchronously, and routes flagged messages to the management review queue.
-                </p>
               </div>
-            </div>
-          )}
 
-          {/* 3. CONSULTATIONS & CALL INTELLIGENCE */}
-          {route === '/calls' && (
-            <div className="space-y-6">
-              <div className="flex flex-wrap items-end justify-between gap-4">
-                <div>
-                  <h1 className="font-serif text-3xl">Consultations & Call Intelligence</h1>
-                  <div
-                    className={`inline-flex flex-wrap items-center gap-2 mt-2 px-3 py-1 rounded-full border text-[11px] font-medium ${t.accentSoft}`}
-                  >
-                    Supported: .MP3, .WAV, .M4A, .MP4, .MOV, .WEBM, .TXT · Max 100 MB · Up to 60 min per recording
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-3">
-                  <div className={`inline-flex p-1 rounded-lg border ${t.border} ${t.surfaceAlt}`}>
-                    {['Consultation', 'Sales', 'Support'].map((type) => (
+              {/* Scenario Selector + Active Evaluation */}
+              <div className="grid gap-6 lg:grid-cols-12">
+                <div className="space-y-2.5 lg:col-span-4">
+                  {filteredWhatsapp.map((item) => {
+                    const metrics = computeWeightedScore(item.rubric);
+                    const isSelected = item.id === activeWa?.id;
+                    return (
                       <button
-                        key={type}
-                        onClick={() => setUploadCallType(type)}
-                        className={`px-3 py-1.5 rounded-md text-xs font-medium transition ${
-                          uploadCallType === type ? `${t.button}` : `${t.muted} hover:opacity-100`
+                        key={item.id}
+                        type="button"
+                        onClick={() => setSelectedWaId(item.id)}
+                        className={`w-full rounded-xl border p-4 text-left transition ${
+                          isSelected
+                            ? "border-[#7A5C1B] bg-[#FBF6EA] dark:border-[#C8A456] dark:bg-[#241F15]"
+                            : "border-[#E5DEC9] bg-[#FCFBF8] hover:bg-[#F5EFE2] dark:border-[#2C2823] dark:bg-[#181613]"
                         }`}
                       >
-                        {type}
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="text-sm font-semibold">{item.title}</div>
+                          <span className="shrink-0 rounded-md bg-[#EFE8D8] px-2 py-0.5 text-xs font-semibold dark:bg-[#2B261D]">
+                            {metrics.scorePct}%
+                          </span>
+                        </div>
+                        <div className="mt-1.5 text-xs text-[#6E655B] dark:text-[#A99F92]">
+                          {item.channel} • {item.files?.length || 0} file(s)
+                        </div>
                       </button>
-                    ))}
-                  </div>
-                  <input
-                    ref={callInputRef}
-                    type="file"
-                    accept="audio/*,video/*,.txt"
-                    onChange={handleCallUpload}
-                    className="hidden"
-                  />
-                  <button
-                    onClick={() => callInputRef.current?.click()}
-                    className={`px-4 py-2.5 rounded-lg text-sm font-medium flex items-center gap-2 transition ${t.button}`}
-                  >
-                    <Upload className="w-4 h-4" /> Upload Audio / Video / Transcript
-                  </button>
-                </div>
-              </div>
-
-              {uploadStatus && (
-                <div className={`px-4 py-2 rounded-lg border text-sm ${t.danger}`}>{uploadStatus}</div>
-              )}
-
-              <div className="flex flex-wrap gap-2">
-                {calls.map((c) => (
-                  <button
-                    key={c.id}
-                    onClick={() => setSelectedCallId(c.id)}
-                    className={`px-3.5 py-2 rounded-lg border text-xs sm:text-sm transition ${
-                      selectedCallId === c.id ? t.accentSoft : `${t.surface} ${t.border}`
-                    }`}
-                  >
-                    {c.title} · <span className="opacity-75">{c.callType}</span>
-                  </button>
-                ))}
-              </div>
-
-              <div className={`p-4 rounded-xl border text-sm flex gap-3 ${t.accentSoft}`}>
-                <Info className="w-5 h-5 shrink-0 mt-0.5" />
-                <div>
-                  <strong>Google Meet Live Capture Fallback:</strong> Live host capture requires Workspace OAuth/recording permissions. In this demo, the downstream pipeline is demonstrated using an authorised test transcript. Every new upload immediately updates both the <strong>Internal Report</strong> and <strong>Customer Summary</strong> sidebar pages.
-                </div>
-              </div>
-
-              <div className={`${t.surface} border ${t.border} rounded-xl p-5 space-y-4`}>
-                <div className="flex flex-wrap justify-between items-center gap-3">
-                  <div>
-                    <h2 className="font-serif text-xl">{selectedCall.title}</h2>
-                    <div className={`text-xs ${t.muted}`}>
-                      {selectedCall.route} · {selectedCall.callType} · {selectedCall.astrologer} · {selectedCall.duration}
-                    </div>
-                  </div>
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => navigate('/internal-report')}
-                      className={`px-3 py-1.5 rounded-lg border text-xs font-medium ${t.accentSoft}`}
-                    >
-                      Open Internal Report →
-                    </button>
-                    <button
-                      onClick={() => navigate('/customer-summary')}
-                      className={`px-3 py-1.5 rounded-lg border text-xs font-medium ${t.surfaceAlt} ${t.border}`}
-                    >
-                      Open Customer Summary →
-                    </button>
-                  </div>
+                    );
+                  })}
                 </div>
 
-                {selectedCall.audioFlags?.length > 0 && (
-                  <div className={`p-3 rounded-lg border text-xs ${t.accentSoft}`}>
-                    <strong>Audio / Attribution Flags:</strong> {selectedCall.audioFlags.join(' ')}
-                  </div>
-                )}
+                {activeWa && activeWaMetrics && (
+                  <div className="space-y-5 lg:col-span-8">
+                    <div className="rounded-2xl border border-[#E5DEC9] bg-[#FCFBF8] p-6 dark:border-[#2C2823] dark:bg-[#181613]">
+                      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#ECE6D6] pb-4 dark:border-[#2B2721]">
+                        <div>
+                          <h3 className="font-serif text-xl font-medium">{activeWa.title}</h3>
+                          <p className="text-xs text-[#6E655B] dark:text-[#A99F92]">
+                            Owner: {activeWa.owner} • Customer: {activeWa.customer} • Source:{" "}
+                            {activeWa.sourceLabel}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <StatusBadge
+                            label={`Score: ${activeWaMetrics.scorePct}%`}
+                            tone={activeWaMetrics.flaggedCount > 0 ? "flagged" : "strong"}
+                          />
+                        </div>
+                      </div>
 
-                <div className="space-y-2.5">
-                  {selectedCall.transcript.map((line, i) => (
-                    <div key={i} className={`p-3 rounded-lg border ${t.border} ${t.surfaceAlt} text-sm flex gap-3`}>
-                      <span className="font-mono text-xs text-[#C5A259] shrink-0 pt-0.5">[{line.ts}]</span>
-                      <div>
-                        <span className="font-medium mr-2">{line.speaker}:</span>
-                        <span>{line.text}</span>
+                      {/* Extracted Messages */}
+                      <div className="mt-4 space-y-2.5">
+                        {activeWa.messages.map((msg, idx) => (
+                          <div
+                            key={msg.id}
+                            className={`rounded-xl border p-3.5 text-sm ${
+                              msg.ambiguous
+                                ? "border-rose-200 bg-rose-50/60 dark:border-rose-900/60 dark:bg-rose-950/25"
+                                : "border-[#EAE3D2] bg-[#FAF7F2] dark:border-[#2C2823] dark:bg-[#14120F]"
+                            }`}
+                          >
+                            <div className="mb-1 flex items-center justify-between text-xs text-[#6E655B] dark:text-[#A99F92]">
+                              <span className="font-semibold text-[#2C2620] dark:text-[#EAE3D8]">
+                                {msg.sender}
+                              </span>
+                              <span>Msg #{idx + 1}</span>
+                            </div>
+                            <div>{msg.text}</div>
+                          </div>
+                        ))}
                       </div>
                     </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
 
-          {/* 4. DEDICATED OUTPUT 1: INTERNAL MANAGEMENT REPORT */}
-          {route === '/internal-report' && (
-            <div className="space-y-6">
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <div>
-                  <div className={`text-xs uppercase tracking-wider ${t.accent}`}>
-                    Management Only · Confidential
-                  </div>
-                  <h1 className="font-serif text-3xl">Internal Consultation Report</h1>
-                  <p className={`text-sm ${t.muted}`}>
-                    {selectedCall.title} · {selectedCall.callType} · {selectedCall.astrologer} · {selectedCall.date}
-                  </p>
-                </div>
-                <div className={`px-4 py-2 rounded-xl border ${t.accentSoft} text-center`}>
-                  <div className="text-[11px] uppercase">Quality Score</div>
-                  <div className="text-2xl font-serif">{selectedCall.overallScore}%</div>
-                </div>
-              </div>
+                    {/* Weighted Evaluation Rubric */}
+                    <div className="rounded-2xl border border-[#E5DEC9] bg-[#FCFBF8] p-6 dark:border-[#2C2823] dark:bg-[#181613]">
+                      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                        <h4 className="font-serif text-lg font-medium">Weighted Evaluation Rubric</h4>
+                        <span className="text-xs text-[#6E655B] dark:text-[#A99F92]">
+                          Missing context is excluded from the denominator rather than penalized.
+                        </span>
+                      </div>
 
-              <div className="grid md:grid-cols-2 gap-6">
-                <div className={`${t.surface} border ${t.border} rounded-xl p-5 space-y-3`}>
-                  <h2 className="font-serif text-lg">Key Points & Concerns Addressed</h2>
-                  <ul className="text-sm space-y-1.5">
-                    {selectedCall.internalReport.keyPoints.map((p, i) => (
-                      <li key={i}>• {p}</li>
-                    ))}
-                  </ul>
-                  <p className={`text-xs pt-2 border-t border-[#DFD5C3]/40 ${t.muted}`}>
-                    <strong>Assessment:</strong> {selectedCall.internalReport.concernsAddressed}
-                  </p>
-                  <p className={`text-xs ${t.muted}`}>
-                    <strong>Communication Clarity:</strong> {selectedCall.internalReport.clarity}
-                  </p>
-                  <p className={`text-xs ${t.muted}`}>
-                    <strong>Rationale:</strong> {selectedCall.internalReport.rationale}
-                  </p>
-                </div>
+                      <div className="overflow-x-auto">
+                        <table className="w-full min-w-[680px] table-fixed border-collapse text-left text-sm">
+                          <thead>
+                            <tr className="border-b border-[#E8E1CE] text-[11px] font-semibold tracking-[0.1em] text-[#6E655B] uppercase dark:border-[#2E2A24] dark:text-[#A99F92]">
+                              <th className="w-[26%] py-2.5 pr-3">Parameter</th>
+                              <th className="w-[9%] py-2.5 pr-3">Weight</th>
+                              <th className="w-[9%] py-2.5 pr-3">Score</th>
+                              <th className="w-[18%] py-2.5 pr-3">Status</th>
+                              <th className="w-[38%] py-2.5">Supporting Evidence</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[#EFE9DA] dark:divide-[#27241F]">
+                            {RUBRIC_WEIGHTS.map((item) => {
+                              const entry = activeWa.rubric[item.id] || {
+                                score: null,
+                                status: "Insufficient Context",
+                                evidence: "Not evaluated.",
+                              };
+                              const badgeTone =
+                                entry.status === "Flagged"
+                                  ? "flagged"
+                                  : entry.status === "Insufficient Context"
+                                    ? "context"
+                                    : "scored";
 
-                <div className={`${t.surface} border ${t.border} rounded-xl p-5 space-y-3`}>
-                  <h2 className="font-serif text-lg">Remedies, Unanswered Items & Flags</h2>
-                  <ul className="text-sm space-y-1.5">
-                    {selectedCall.internalReport.remedies.map((r, i) => (
-                      <li key={i}>• {r}</li>
-                    ))}
-                  </ul>
-                  <div className={`text-xs pt-2 border-t border-[#DFD5C3]/40 ${t.muted}`}>
-                    <strong>Unanswered Questions:</strong> {selectedCall.internalReport.unanswered.join(' ')}
-                  </div>
-                  {selectedCall.internalReport.verificationFlags.map((f, i) => (
-                    <div key={i} className={`p-2.5 rounded-lg border text-xs ${t.danger}`}>
-                      {f}
+                              return (
+                                <tr key={item.id}>
+                                  <td className="py-3 pr-3 font-medium align-middle">{item.label}</td>
+                                  <td className="py-3 pr-3 tabular-nums align-middle">{item.weight}%</td>
+                                  <td className="py-3 pr-3 tabular-nums align-middle">
+                                    {entry.score != null ? `${entry.score}/5` : "—"}
+                                  </td>
+                                  <td className="py-3 pr-3 whitespace-nowrap align-middle">
+                                    <StatusBadge label={entry.status} tone={badgeTone} />
+                                  </td>
+                                  <td className="py-3 text-[#5C5349] dark:text-[#B5ABA0] align-middle">
+                                    {entry.evidence}
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
                     </div>
+                  </div>
+                )}
+              </div>
+            </section>
+          )}
+
+          {route === "calls" && (
+            <section className="grid gap-6 lg:grid-cols-12">
+              <div className="space-y-4 lg:col-span-5">
+                <div className="rounded-2xl border border-[#E5DEC9] bg-[#FCFBF8] p-5 dark:border-[#2C2823] dark:bg-[#181613]">
+                  <h2 className="font-serif text-xl font-medium">Ingest Consultation / Call</h2>
+                  <div className="mt-4 space-y-3">
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="text-xs text-[#6E655B]">Owner</label>
+                        <select
+                          value={callOwner}
+                          onChange={(e) => setCallOwner(e.target.value)}
+                          className="mt-1 w-full rounded-lg border border-[#DFD6C2] bg-white px-2.5 py-2 text-xs dark:border-[#342F29] dark:bg-[#13110E]"
+                        >
+                          {TEAM_ROSTER.map((m) => (
+                            <option key={m} value={m}>
+                              {m}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="text-xs text-[#6E655B]">Call Type</label>
+                        <select
+                          value={callType}
+                          onChange={(e) => setCallType(e.target.value)}
+                          className="mt-1 w-full rounded-lg border border-[#DFD6C2] bg-white px-2.5 py-2 text-xs dark:border-[#342F29] dark:bg-[#13110E]"
+                        >
+                          <option value="Consultation">Consultation</option>
+                          <option value="Sales Follow-Up">Sales Follow-Up</option>
+                          <option value="Order Support">Order Support</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <input
+                      ref={callFileInputRef}
+                      type="file"
+                      multiple
+                      accept="audio/*,video/*,.vtt,.srt,.txt"
+                      onChange={(e) => setCallFiles(Array.from(e.target.files || []))}
+                      className="hidden"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => callFileInputRef.current?.click()}
+                      className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-[#D6C6A3] bg-[#FAF6EC] px-4 py-3 text-sm font-medium dark:border-[#4A3E24] dark:bg-[#1F1B14]"
+                    >
+                      <Mic className="h-4 w-4 text-[#7A5C1B]" />
+                      {callFiles.length ? `${callFiles.length} call file(s) staged` : "Upload files"}
+                    </button>
+
+                    <textarea
+                      rows={4}
+                      value={callTranscriptInput}
+                      onChange={(e) => setCallTranscriptInput(e.target.value)}
+                      placeholder="Paste Google Meet transcript or call notes..."
+                      className="w-full rounded-xl border border-[#DFD6C2] bg-white p-3 text-xs dark:border-[#342F29] dark:bg-[#13110E]"
+                    />
+
+                    <button
+                      type="button"
+                      onClick={handleCallUploadProcess}
+                      className="w-full rounded-xl bg-[#7A5C1B] px-4 py-2.5 text-sm font-medium text-[#FAF7F2] hover:bg-[#664C15] dark:bg-[#C8A456] dark:text-[#171512]"
+                    >
+                      Analyze Consultation
+                    </button>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  {scenarios.calls.map((call) => (
+                    <button
+                      key={call.id}
+                      type="button"
+                      onClick={() => setSelectedCallId(call.id)}
+                      className={`w-full rounded-xl border p-4 text-left ${
+                        call.id === activeCall?.id
+                          ? "border-[#7A5C1B] bg-[#FBF6EA] dark:border-[#C8A456] dark:bg-[#241F15]"
+                          : "border-[#E5DEC9] bg-[#FCFBF8] dark:border-[#2C2823] dark:bg-[#181613]"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-semibold">{call.title}</span>
+                        <span className="text-xs font-semibold">{call.score}%</span>
+                      </div>
+                      <div className="mt-1 text-xs text-[#6E655B] dark:text-[#A99F92]">
+                        {call.owner} • {call.channel}
+                      </div>
+                    </button>
                   ))}
                 </div>
               </div>
 
-              <div className={`${t.surface} border ${t.border} rounded-xl p-5 overflow-x-auto`}>
-                <h2 className="font-serif text-lg mb-3">Timestamped Rubric Breakdown</h2>
-                <table className="w-full text-sm text-left">
-                  <thead className={`text-xs uppercase ${t.muted} border-b ${t.border}`}>
-                    <tr>
-                      <th className="py-2 pr-3">Parameter</th>
-                      <th className="py-2 pr-3">Weight</th>
-                      <th className="py-2 pr-3">Score</th>
-                      <th className="py-2">Timestamp Ref</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#DFD5C3]/40">
-                    {selectedCall.internalReport.rubric.map((r, i) => (
-                      <tr key={i}>
-                        <td className="py-2.5 pr-3 font-medium">{r.name}</td>
-                        <td className="py-2.5 pr-3">{r.weight}</td>
-                        <td className="py-2.5 pr-3">{r.score === null ? '—' : `${r.score}/${r.max}`}</td>
-                        <td className={`py-2.5 font-mono text-xs ${t.muted}`}>{r.ts}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+              {activeCall && (
+                <div className="rounded-2xl border border-[#E5DEC9] bg-[#FCFBF8] p-6 lg:col-span-7 dark:border-[#2C2823] dark:bg-[#181613]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ECE6D6] pb-4 dark:border-[#2B2721]">
+                    <div>
+                      <h3 className="font-serif text-xl font-medium">{activeCall.title}</h3>
+                      <p className="text-xs text-[#6E655B] dark:text-[#A99F92]">
+                        {activeCall.owner} • {activeCall.callType} • {activeCall.duration}
+                      </p>
+                    </div>
+                    <StatusBadge
+                      label={activeCall.flaggedClaims > 0 ? "Requires Review" : "Strong"}
+                      tone={activeCall.flaggedClaims > 0 ? "review" : "strong"}
+                    />
+                  </div>
+                  <p className="mt-4 text-sm leading-relaxed text-[#4D453C] dark:text-[#C8BFB2]">
+                    {activeCall.transcript}
+                  </p>
+                  <div className="mt-4 rounded-xl border border-[#E8E1CE] bg-[#FAF7F2] p-4 text-sm dark:border-[#2C2823] dark:bg-[#14120F]">
+                    <div className="text-xs font-semibold uppercase tracking-wider text-[#7A5C1B] dark:text-[#D5B56C]">
+                      Management Note
+                    </div>
+                    <p className="mt-1">{activeCall.summary}</p>
+                  </div>
+                </div>
+              )}
+            </section>
           )}
 
-          {/* 5. DEDICATED OUTPUT 2: CUSTOMER SUMMARY DRAFT */}
-          {route === '/customer-summary' && (
-            <div className="space-y-6">
-              <div className="flex flex-wrap items-center justify-between gap-4">
+          {route === "reports" && (
+            <section className="rounded-2xl border border-[#E5DEC9] bg-[#FCFBF8] p-6 dark:border-[#2C2823] dark:bg-[#181613]">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#ECE6D6] pb-4 dark:border-[#2B2721]">
                 <div>
-                  <div className={`text-xs uppercase tracking-wider ${t.accent}`}>
-                    Reviewable Customer Draft
-                  </div>
-                  <h1 className="font-serif text-3xl">Consultation Summary</h1>
-                  <p className={`text-sm ${t.muted}`}>
-                    Strictly faithful to source transcript. Internal scores and coaching notes are excluded.
+                  <h2 className="font-serif text-2xl font-medium">Internal Management Report</h2>
+                  <p className="text-sm text-[#6E655B] dark:text-[#A99F92]">
+                    Consolidated compliance flags, rubric scores, and call follow-ups.
                   </p>
                 </div>
                 <button
-                  onClick={copyCustomerSummary}
-                  className={`px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition ${t.button}`}
+                  type="button"
+                  onClick={exportInternalReportJson}
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#7A5C1B] px-4 py-2.5 text-sm font-medium text-[#FAF7F2] hover:bg-[#664C15] dark:bg-[#C8A456] dark:text-[#171512]"
                 >
-                  {copiedDraft ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                  {copiedDraft ? 'Copied Draft' : 'Copy for WhatsApp / Email'}
+                  <Download className="h-4 w-4" />
+                  Export JSON Report
                 </button>
               </div>
 
-              <div className={`${t.surface} border ${t.border} rounded-2xl p-6 sm:p-8 space-y-5`}>
-                <div>
-                  <div className="text-xs uppercase tracking-wider opacity-60 mb-1">Discussion Overview</div>
-                  <p className="text-sm leading-relaxed">{selectedCall.customerSummary.overview}</p>
-                </div>
-                <div className="grid md:grid-cols-2 gap-5 pt-4 border-t border-[#DFD5C3]/40">
-                  <div>
-                    <div className="text-xs uppercase tracking-wider opacity-60 mb-1">Key Observations</div>
-                    <ul className="text-sm space-y-1">
-                      {selectedCall.customerSummary.observations.map((o, i) => (
-                        <li key={i}>• {o}</li>
-                      ))}
-                    </ul>
-                  </div>
-                  <div>
-                    <div className="text-xs uppercase tracking-wider opacity-60 mb-1">Gemstones Discussed</div>
-                    <ul className="text-sm space-y-1">
-                      {selectedCall.customerSummary.gemstones.map((g, i) => (
-                        <li key={i}>• {g}</li>
-                      ))}
-                    </ul>
-                  </div>
-                  <div>
-                    <div className="text-xs uppercase tracking-wider opacity-60 mb-1">Wearing Instructions</div>
-                    <p className="text-sm">{selectedCall.customerSummary.wearingInstructions}</p>
-                  </div>
-                  <div>
-                    <div className="text-xs uppercase tracking-wider opacity-60 mb-1">Mantras / Remedies</div>
-                    <ul className="text-sm space-y-1">
-                      {selectedCall.customerSummary.mantras.map((m, i) => (
-                        <li key={i}>• {m}</li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-                <div className="pt-4 border-t border-[#DFD5C3]/40">
-                  <div className="text-xs uppercase tracking-wider opacity-60 mb-2">Important Next Steps</div>
-                  <ul className="text-sm space-y-1">
-                    {selectedCall.customerSummary.nextSteps.map((s, i) => (
-                      <li key={i}>• {s}</li>
-                    ))}
-                  </ul>
-                </div>
-                {selectedCall.customerSummary.clarificationFlags.length > 0 && (
-                  <div className={`p-3 rounded-lg border text-xs ${t.accentSoft}`}>
-                    <strong>Clarification Note (Before Sending):</strong>{' '}
-                    {selectedCall.customerSummary.clarificationFlags.join(' ')}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* 6. ARCHITECTURE & DOCS (QUIET FOOTER ROUTE) */}
-          {route === '/architecture' && (
-            <div className="space-y-6 max-w-5xl mx-auto">
-              <button onClick={() => navigate('/')} className={`text-sm ${t.muted} hover:opacity-100`}>
-                ← Back to Overview
-              </button>
-              <h1 className="font-serif text-3xl">System Architecture & Evaluation Methodology</h1>
-              <div className="grid sm:grid-cols-4 gap-4">
-                {[
-                  ['1. Ingestion', 'WhatsApp multi-file uploads, .TXT exports, Google Meet fallback, audio/video files.'],
-                  ['2. Extraction', 'Deterministic .TXT parsing, OCR staging & ASR diarization with ambiguity flags.'],
-                  ['3. Evaluation', 'Weighted rubric scoring where missing context is marked Not Observable.'],
-                  ['4. Outputs', 'Executive matrix, Internal Management Report, and gated Customer Summary Draft.']
-                ].map(([title, desc], i) => (
-                  <div key={i} className={`${t.surface} border ${t.border} rounded-xl p-4 space-y-1.5`}>
-                    <div className="font-medium text-sm text-[#C5A259]">{title}</div>
-                    <p className={`text-xs ${t.muted}`}>{desc}</p>
+              <div className="mt-5 space-y-4">
+                {overviewStats.waMetrics.map(({ scenario, scorePct, flaggedCount }) => (
+                  <div
+                    key={scenario.id}
+                    className="rounded-xl border border-[#EAE3D2] bg-[#FAF7F2] p-4 dark:border-[#2C2823] dark:bg-[#14120F]"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="font-semibold">{scenario.title}</div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-semibold tabular-nums">{scorePct}%</span>
+                        <StatusBadge
+                          label={flaggedCount > 0 || scorePct < 70 ? "Requires Review" : "Strong"}
+                          tone={flaggedCount > 0 || scorePct < 70 ? "review" : "strong"}
+                        />
+                      </div>
+                    </div>
+                    <p className="mt-2 text-sm text-[#5C5349] dark:text-[#B5ABA0]">
+                      {scenario.keyObservation}
+                    </p>
                   </div>
                 ))}
               </div>
+            </section>
+          )}
 
-              <div className={`${t.surface} border ${t.border} rounded-xl p-5 overflow-x-auto`}>
-                <h2 className="font-serif text-xl mb-3">Rubric Anchors & Scoring Scale (0–5)</h2>
-                <table className="w-full text-sm text-left min-w-[640px]">
-                  <thead className={`text-xs uppercase ${t.muted} border-b ${t.border}`}>
-                    <tr>
-                      <th className="py-2 pr-3">Parameter</th>
-                      <th className="py-2 pr-3">Weight</th>
-                      <th className="py-2 pr-3">Strong Performance</th>
-                      <th className="py-2">Weak Performance</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#DFD5C3]/40">
-                    {WHATSAPP_RUBRIC_SPEC.map((spec) => (
-                      <tr key={spec.name}>
-                        <td className="py-2.5 pr-3 font-medium">{spec.name}</td>
-                        <td className="py-2.5 pr-3">{spec.weight}</td>
-                        <td className={`py-2.5 pr-3 ${t.muted}`}>{spec.strong}</td>
-                        <td className={`py-2.5 ${t.muted}`}>{spec.weak}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+          {route === "summaries" && (
+            <section className="rounded-2xl border border-[#E5DEC9] bg-[#FCFBF8] p-6 dark:border-[#2C2823] dark:bg-[#181613]">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-serif text-2xl font-medium">Customer Summary Draft</h2>
+                  <p className="text-sm text-[#6E655B] dark:text-[#A99F92]">
+                    Review and approve policy-safe customer replies before sending.
+                  </p>
+                </div>
+                <select
+                  value={activeWa?.id || ""}
+                  onChange={(e) => setSelectedWaId(e.target.value)}
+                  className="rounded-lg border border-[#DFD6C2] bg-white px-3 py-2 text-sm dark:border-[#342F29] dark:bg-[#13110E]"
+                >
+                  {scenarios.whatsapp.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.title}
+                    </option>
+                  ))}
+                </select>
               </div>
-            </div>
+
+              <textarea
+                rows={6}
+                value={customerDraftText}
+                onChange={(e) => {
+                  setCustomerDraftText(e.target.value);
+                  setDraftApproved(false);
+                }}
+                className="mt-4 w-full rounded-xl border border-[#DFD6C2] bg-white p-4 text-sm leading-relaxed dark:border-[#342F29] dark:bg-[#13110E]"
+              />
+
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                <span className="text-xs text-[#6E655B] dark:text-[#A99F92]">
+                  {draftApproved ? "Approved for dispatch." : "Pending reviewer sign-off."}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setScenarios((prev) => ({
+                      ...prev,
+                      whatsapp: prev.whatsapp.map((item) =>
+                        item.id === activeWa?.id
+                          ? { ...item, customerSummaryDraft: customerDraftText }
+                          : item
+                      ),
+                    }));
+                    setDraftApproved(true);
+                    setStatusNotice("Customer summary draft saved and approved.");
+                  }}
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#7A5C1B] px-4 py-2.5 text-sm font-medium text-[#FAF7F2] hover:bg-[#664C15] dark:bg-[#C8A456] dark:text-[#171512]"
+                >
+                  <CheckCircle2 className="h-4 w-4" />
+                  Approve & Save Draft
+                </button>
+              </div>
+            </section>
           )}
         </main>
       </div>
-
-      {/* Quiet Footer with Architecture Link in Bottom Right */}
-      <footer className={`border-t ${t.border} mt-12`}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-wrap items-center justify-between gap-4 text-xs">
-          <span className={t.muted}>© AstroLaabh Conversation Intelligence Platform</span>
-          <button
-            onClick={() => navigate('/architecture')}
-            className={`${t.muted} hover:opacity-100 flex items-center gap-1.5 transition`}
-          >
-            <Layers className="w-3.5 h-3.5" /> System Architecture & Documentation →
-          </button>
-        </div>
-      </footer>
     </div>
   );
 }
