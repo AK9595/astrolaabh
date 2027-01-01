@@ -518,7 +518,7 @@ This application processes potentially sensitive customer conversations and cons
 
 ## Known limitations and audit notes
 
-The following were observed in the supplied source archive and should be addressed before describing the project as production-ready:
+The following were observed and the process is going on to sort these out as my project is still in development :
 
 1. **Missing MLX dependency declaration:** `transcription_service.py` imports `mlx_whisper` at module import time, but `backend/requirements.txt` does not include `mlx-whisper`. This prevents API/test module collection where the package has not been installed separately.
 2. **Platform-specific transcription:** MLX Whisper is Apple-Silicon-specific. There is no CPU/CUDA/Linux fallback in the inspected implementation.
